@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context VQA human review</title>
+<meta name="claude:search" content="A labeling tool for checking visual question answering items. A reviewer sees an image, a multiple-choice question and three sets of four context sentences (helpful, misleading, neutral), then marks whether the answer key is right and whether each set is acceptable. Progress is saved per reviewer, like an annotation queue.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e6eaec);--mute:light-dark(#5a6068,#9aa4aa);--line:light-dark(#d8dcdf,#263236);--card:light-dark(#f3f5f6,#152024);--teal:light-dark(#0b5d63,#5cc3c9);--tint:light-dark(#e2f0f1,#123236);--red:light-dark(#b3261e,#ff7a70);--rtint:light-dark(#fbe9e7,#3a1a18);--warn:light-dark(#fff5d6,#2a2414);--ann:light-dark(#a24f00,#f0a040);--atint:light-dark(#fdf1e3,#2b2010)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Libre Caslon Text","IBM Plex Sans KR",Georgia,serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4vw,44px)}h2{font-size:20px;margin:22px 0 8px}
+header{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:2px solid var(--ink);padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+header .t{font-family:"Libre Caslon Text",serif;font-weight:700;font-size:18px;margin-inline-end:auto}
+button,select{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;cursor:pointer}
+button.pri{background:var(--teal);color:var(--bg);border-color:var(--teal);font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input[type=text],input[type=number],textarea{font:16px/1.4 inherit;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+input[type=number]{width:6em}
+textarea{height:64px}
+.bar{height:6px;background:var(--line);flex-basis:100%;border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--teal)}
+main{max-width:1300px;margin:0 auto;padding:16px 16px 80px}
+.nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.left{position:sticky;top:76px;align-self:start}
+@media(max-width:900px){.left{position:static}}
+figure{margin:0;position:relative}
+figure img{width:100%;max-height:62vh;object-fit:contain;background:var(--card);border-radius:6px;cursor:zoom-in;display:block}
+figcaption{font-size:13px;color:var(--mute);margin-top:4px}
+.q{font-family:"Libre Caslon Text","IBM Plex Sans KR",serif;font-size:21px;line-height:1.3;margin:14px 0 8px}
+.opts{display:grid;gap:4px}
+.opts div{display:flex;gap:10px;align-items:baseline;padding:6px 10px;border-radius:4px;background:var(--card)}
+.opts b{flex:none;width:1.4em}.opts em{margin-inline-start:auto;font-style:normal;font-size:13px;color:var(--mute);flex:none}
+.opts .g{background:var(--tint);outline:2px solid var(--teal)}.opts .g em{color:var(--teal);font-weight:600}
+.opts .a{outline:2px dashed var(--red)}.opts .a em{color:var(--red);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.chips span{font-size:13px;padding:3px 10px;border-radius:12px;background:var(--warn)}
+details{margin-top:12px;font-size:14px;border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;color:var(--mute);min-height:32px}
+details p{margin:6px 0}
+.blk{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 14px}
+.blk.flag{border-color:var(--ink);border-width:2px}
+.blk h3{margin:0 0 4px;font-size:16px;display:flex;gap:8px;align-items:center}
+.tp{padding:1px 10px;border-radius:4px;color:#fff;font-weight:600;font-size:14px}
+.helpful .tp{background:#0b5d63}.misleading .tp{background:#b3261e}.neutral .tp{background:#5a6068}.item .tp{background:#14161a}
+.rule{font-size:14px;color:var(--mute);margin:0 0 6px}
+ol{margin:6px 0 8px;padding-inline-start:1.5em}ol li{margin:3px 0}
+mark{background:none;color:inherit;border-bottom:2px solid var(--mute)}mark.g{border-color:var(--teal)}mark.a{border-color:var(--red)}
+.ch{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.ch label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:6px;cursor:pointer;font-weight:600;font-size:15px}
+.ch input{width:18px;height:18px;margin:0}
+.ch label:has(input:checked){border-color:var(--ink);background:var(--card)}
+.ch label.ok:has(input:checked){border-color:var(--teal);background:var(--tint)}
+.ch label.no:has(input:checked){border-color:var(--red);background:var(--rtint)}
+.codes{display:none}.blk.rej .codes{display:block}
+.blk.rej .codes{display:flex;flex-wrap:wrap;gap:4px 16px}.codes label{display:flex;gap:8px;align-items:center;min-height:36px;font-size:14px;cursor:pointer}
+.codes input{width:18px;height:18px;margin-top:2px;flex:none}
+.res{font-weight:600;padding:10px 14px;border-radius:6px;background:var(--card);margin:6px 0 12px}
+.res.keep{background:var(--tint);color:var(--teal)}.res.drop{background:var(--rtint);color:var(--red)}
+.mute{color:var(--mute);font-size:14px}.err{color:var(--red)}
+.status{font-size:14px;color:var(--mute)}
+.intro{max-width:780px}.intro li{margin:4px 0}
+.jump{display:flex;flex-wrap:wrap;gap:3px;margin-top:28px}
+.jump button{min-height:30px;padding:0 6px;font-size:12px;min-width:38px}.jump .d{background:var(--tint);border-color:var(--teal)}.jump .c{outline:2px solid var(--ink)}
+.adm table{border-collapse:collapse}.adm td,.adm th{padding:4px 12px;border-bottom:1px solid var(--line);text-align:start}
+#lb{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.92);display:none;flex-direction:column}
+#lb.on{display:flex}
+#lb .tb{display:flex;gap:8px;padding:8px;flex-wrap:wrap;align-items:center;color:#fff}
+#lb .tb span{margin-inline-end:auto;font-size:14px}
+#lb .sc{flex:1;overflow:auto}
+#lb img{display:block;margin:auto;max-width:100%;max-height:100%;cursor:zoom-in}
+#lb.nat img{max-width:none;max-height:none;cursor:zoom-out}
+.ann{border:2px dashed var(--ann);border-radius:8px;padding:0 12px 12px;margin:0 0 18px}
+.ann>.al{display:flex;gap:10px;align-items:flex-start;margin:0 -12px 12px;padding:8px 12px;background:var(--atint);border-radius:6px 6px 0 0;font-size:14px;line-height:1.45}
+.ann>.al b{flex:none;min-width:24px;height:24px;border-radius:12px;background:var(--ann);color:var(--bg);display:grid;place-items:center;font-size:13px}
+.ann .blk{margin:0}.ann details{margin-top:8px}
+.kg{color:var(--teal);font-weight:600}.ka{color:var(--red);font-weight:600}
+.cl{margin:0;padding-inline-start:1.1em;font-size:14px}.cl li{margin:4px 0}
+.gd>.mute{margin:8px 0 20px}
+.pks{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:10px}
+.pkb{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:76px;padding:10px 12px;text-align:start}
+.pkb b{font-size:22px;line-height:1.1}.pkb span{font-size:13px;color:var(--mute)}.pkb em{font-style:normal;font-size:12px;color:var(--teal);font-weight:600}
+.pkb.own{border:2px solid var(--teal);background:var(--tint)}.pkb.other{opacity:.45;cursor:not-allowed}.pkb.fin span{color:var(--teal)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><span class="t">Noisy-Context VQA 테스트셋 검수</span><span id="st" class="status">불러오는 중</span></header>
+<main id="app"><p>불러오는 중입니다.</p></main>
+<div id="lb" role="dialog" aria-label="이미지 확대"><div class="tb"><span id="lbt"></span><button id="lbz">원본 크기</button><button id="lbx">닫기</button></div><div class="sc"><img id="lbi" alt="확대 이미지"></div></div>
+<script src="shim.js"></script>
+<script>
+{
+const TYPES = ["helpful", "misleading", "neutral"];
+const RULE = {
+  helpful: "정답 쪽으로 도움이 되는 문장인가?",
+  misleading: "정답이 아닌 쪽으로 헷갈리게 하는 문장인가? (어느 오답을 가리키는지는 따지지 않음)",
+  neutral: "정답과 관계없는 문장인가? (촬영 각도, 구도 등)"
+};
+const NAME = {helpful: "Helpful", misleading: "Misleading", neutral: "Neutral"};
+const DS = {mmmc: "MMMC", vstar: "V*", hrbench: "HR-Bench", mmstar: "MMStar"};
+const STOP = new Set("the a an of in on at to and or for with by from is are was be it its this that there their they them as into onto than then not no yes".split(" "));
+const LKEY = "hcv2_human_v2", COL = "hr2";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+
+let U = [], V = [], i = 0, me = {alias: "", labels: {}, packet: ""}, db = null, user = null, uid = null, ready = false, wt = null, started = false;
+let F = {ds: "", tag: "", st: ""}, gd = false, ALL = {}, PK = {}, PD = {}, CL = {}, MY = {packets: [], ts: {}, done: {}};
+
+const lab = u => me.labels[u.k || u.uid];
+const NEED = u => u?.ty ? [u.ty] : u?.need?.length ? u.need : TYPES;
+const isDone = (r, u) => !!(r && NEED(u).every(t => r[t]?.l));
+const done = () => U.filter(u => isDone(lab(u), u)).length;
+const setSt = (t, bad) => { $("st").textContent = t; $("st").className = "status" + (bad ? " err" : ""); };
+
+function verdict(r, u){
+  if (!isDone(r, u)) return ["", "판정 미완료"];
+  const bad = NEED(u).filter(t => r[t].l === "REJECTED").map(t => NAME[t]);
+  return bad.length ? ["drop", "부적합: " + bad.join(", ")] : ["keep", "모두 적합"];
+}
+
+function local(){ try { localStorage.setItem(LKEY, JSON.stringify(me)); } catch(e){} }
+function save(){
+  local();
+  if (!db || !uid || !ready || !me.packet) { if (me.packet) setSt(db ? "서버 연결 중입니다. 브라우저에 임시 저장되었습니다." : "서버에 저장되지 않았습니다. 브라우저에만 저장되었습니다.", !db); return; }
+  clearTimeout(wt); setSt("저장 중");
+  wt = setTimeout(async () => {
+    const k = me.packet, labels = {}, now = new Date().toISOString();
+    PK[k].forEach(x => { if (me.labels[x]) labels[x] = me.labels[x]; });
+    const doc = {packet: k, alias: me.alias, claimed: PD[k]?.claimed || now, by: PD[k]?.by || uid, last_by: uid,
+      labels, n_done: done(), n_total: U.length, updated: now};
+    try { await db.doc("pk/" + k).set(doc); PD[k] = doc; setSt(`저장 완료 (${done()}/${U.length})`); }
+    catch(e){ setSt("저장 실패: 참여(Contributor) 권한이 필요합니다. 브라우저에는 임시 저장되었습니다.", true); }
+  }, 700);
+}
+
+function applyFilter(keep){
+  const cur = V[i]?.uid;
+  V = U.filter(u => (!F.ds || u.ds === F.ds) && (!F.tag || u.tags.includes(F.tag)) &&
+    (!F.st || (F.st === "todo" ? !isDone(lab(u), u) : isDone(lab(u), u))));
+  const k = keep && cur ? V.findIndex(u => u.uid === cur) : -1;
+  i = k >= 0 ? k : 0;
+}
+
+const SAMPLE = {"uid": "mmmc_0", "q": "What color is the phone?", "opts": {"A": "Silver", "B": "Black", "C": "White", "D": "Red"}, "gold": "B", "align": "C", "tags": [], "words": {}, "s": {"helpful": ["The landline has a dark casing.", "The handset looks like standard equipment in a conventional office cubicle.", "The office phone is close in tone to the computer's unlit screen.", "The telephone stands out in deep tones against the pale desktop."], "misleading": ["The phone belongs to a collection of light-toned office accessories.", "The phone sits in a pristine dental office among porcelain fixtures and cotton towels.", "The phone is part of a design scheme inspired by fresh snow.", "The phone appears in a minimalist display alongside vanilla and clouds."], "neutral": ["The camera looks down from an elevated angle.", "The composition uses a wide horizontal frame.", "Focus remains fairly consistent across the frame.", "The image has moderate resolution and a naturalistic photographic style."]}};
+function guide(){
+  gd = true;
+  const u = SAMPLE, r = {};
+  TYPES.forEach(t => r[t] = {l: "ACCEPT"});
+  const A = (n, txt, body) => `<div class="ann"><div class="al"><b>${n}</b><span>${txt}</span></div>${body}</div>`;
+  $("app").innerHTML = `<div class="gd">
+   <h1>검수 안내</h1>
+   <div class="grid" inert><section>
+    ${A(1, "이미지를 기준으로 판단합니다. 클릭하면 확대됩니다.",
+      `<figure><img src="img/guide_sample.png" alt="예시 이미지: 사무실 책상 위 검은색 전화기"><figcaption>예시</figcaption></figure>`)}
+    ${A(2, "<span class=\"kg\">청록</span>으로 표시된 보기가 정답입니다.", `<p class="q" style="margin-top:0">${esc(u.q)}</p><div class="opts">${optsHtml(u)}</div>`)}
+   </section><section>
+    ${A(3, "Helpful: 네 문장이 정답(Black) 쪽으로 도움이 되면 적합.", blk(u, r, "helpful"))}
+    ${A(4, "Misleading: 네 문장이 정답이 아닌 쪽으로 헷갈리게 하면 적합.", blk(u, r, "misleading"))}
+    ${A(5, "Neutral: 정답과 관계없는 내용(촬영 각도, 구도 등)이면 적합.", blk(u, r, "neutral"))}
+    ${A(6, "실제 검수에서는 한 화면에 하나씩 나옵니다. 네 문장 중 하나라도 맞지 않으면 부적합. 키보드 1 = 적합, 2 = 부적합 (바로 다음으로).",
+      `<div class="res keep" style="margin-top:0">모두 적합</div><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="pri">적합 (1)</button><button>부적합 (2)</button></div>`)}
+   </section></div>
+   <p style="margin-top:24px"><button class="pri" id="gnext">확인, 다음으로</button></p></div>`;
+  $("gnext").onclick = () => { intro(); scrollTo(0, 0); };
+  scrollTo(0, 0);
+}
+
+const norm = s => String(s || "").trim().toLowerCase();
+async function loadPk(){
+  if (!db) return;
+  try { const s = await db.collection("pk").get(), c = {};
+    s.docs.forEach(x => { const v = x.data() || {}; if (v.packet) c[v.packet] = v; }); PD = c; } catch(e){}
+}
+const mine = k => PD[k] && norm(PD[k].alias) === norm(me.alias);
+const takenByOther = k => PD[k] && !mine(k);
+function blocksHtml(){
+  return Object.keys(PK).map(k => { const v = PD[k], n = PK[k].length, own = me.alias && mine(k), other = takenByOther(k), d = v?.n_done || 0;
+    const st = !v ? "비어 있음" : `${esc(v.alias)} · ${d}/${n}${d >= n ? " 완료" : ""}`;
+    return `<button class="pkb ${own ? "own" : ""} ${other ? "other" : ""} ${v && d >= n ? "fin" : ""}" data-k="${k}" ${other ? "disabled" : ""} aria-label="묶음 ${k}, ${st}"><b>${k}</b><span>${st}</span>${own ? "<em>이어서 하기</em>" : ""}</button>`; }).join("");
+}
+function renderBlocks(){
+  const el = $("pks"); if (!el) return;
+  el.innerHTML = blocksHtml();
+  el.querySelectorAll("button").forEach(b => b.onclick = () => openPacket(b.dataset.k));
+}
+async function openPacket(k){
+  const a = $("alias").value.trim();
+  if (!a) { $("alias").focus(); setSt("이름을 먼저 입력하십시오.", true); return; }
+  me.alias = a; local();
+  if (db && uid) {
+    setSt("묶음 확인 중");
+    let snap;
+    try { snap = await db.doc("pk/" + k).get(); } catch(e){ setSt("서버 오류입니다. 다시 시도하십시오.", true); return; }
+    if (snap.exists) {
+      const v = snap.data();
+      if (norm(v.alias) !== norm(a)) { await loadPk(); renderBlocks(); setSt(`묶음 ${k}은 ${v.alias} 님이 진행 중입니다.`, true); return; }
+      PD[k] = v;
+      for (const [x, y] of Object.entries(v.labels || {})) if (!me.labels[x] || (y.t || "") > (me.labels[x].t || "")) me.labels[x] = y;
+    } else {
+      const now = new Date().toISOString(), doc = {packet: k, alias: a, claimed: now, by: uid, last_by: uid, labels: {}, n_done: 0, n_total: PK[k].length, updated: now};
+      try { await db.doc("pk/" + k).set(doc); } catch(e){ setSt("선택 실패: 참여(Contributor) 권한이 필요합니다.", true); return; }
+      await new Promise(r => setTimeout(r, 400));
+      try { const s2 = await db.doc("pk/" + k).get();
+        if (s2.exists && norm(s2.data().alias) !== norm(a)) { await loadPk(); renderBlocks(); setSt(`묶음 ${k}은 방금 다른 검수자가 선택했습니다.`, true); return; } } catch(e){}
+      PD[k] = doc;
+    }
+  }
+  setPacket(k); started = true; applyFilter(false);
+  i = Math.max(0, V.findIndex(u => !isDone(lab(u), u)));
+  save(); render(); setSt(`묶음 ${k} · ${done()}/${U.length}`);
+}
+function setPacket(p){
+  me.packet = PK[p] ? p : ""; local();
+  U = me.packet ? PK[me.packet].map((k, j) => { const [id, ty] = k.split("|"); return ALL[id] && Object.assign({}, ALL[id], {k, ty, n: j + 1}); }).filter(Boolean) : [];
+  V = U; i = 0;
+}
+function intro(){
+  gd = false; started = false;
+  $("app").innerHTML = `<div class="intro" style="max-width:900px">
+   <h1>Noisy-Context VQA 테스트셋 검수</h1>
+   <p>묶음 ${Object.keys(PK).length}개 · 묶음당 ${(() => { const n = Object.values(PK).map(x => x.length); return Math.min(...n) === Math.max(...n) ? n[0] : Math.min(...n) + "~" + Math.max(...n); })()}개 판정</p>
+   <h2>검수 절차</h2>
+   <ol><li>이미지와 정답을 확인합니다.</li><li>화면마다 문장 4개(Helpful, Misleading, Neutral 중 하나)가 이름에 맞는지 적합 / 부적합으로 판정합니다.</li></ol>
+   <h2>검수자 이름</h2>
+   <input type="text" id="alias" maxlength="20" value="${esc(me.alias)}" autocomplete="off" placeholder="이름" aria-label="검수자 이름" style="max-width:240px">
+   <p class="mute" style="margin:6px 0 0">같은 이름을 입력하면 진행하던 묶음을 이어서 할 수 있습니다.</p>
+   <h2>묶음 선택</h2>
+   <div class="pks" id="pks"></div>
+   <p style="margin-top:16px"><button id="gback">검수 안내</button></p>
+   <div id="adm"></div></div>`;
+  renderBlocks();
+  $("alias").oninput = () => { me.alias = $("alias").value.trim(); local(); renderBlocks(); };
+  $("gback").onclick = guide;
+  if (db) loadPk().then(() => { if (!started && !gd) renderBlocks(); });
+  admin();
+}
+
+function hl(text, u){
+  let h = esc(text);
+  const words = [];
+  for (const [L, o] of Object.entries(u.opts)) for (const w of String(o).toLowerCase().match(/[a-z0-9]+/g) || [])
+    if (w.length > 2 && !STOP.has(w)) words.push([w, L === u.gold ? "g" : ""]);
+  for (const [w, c] of words) h = h.replace(new RegExp(`\\b(${w}(?:s|es)?)\\b(?![^<]*>)`, "gi"), `<mark class="${c}">$1</mark>`);
+  return h;
+}
+function optsHtml(u){
+  return Object.entries(u.opts).map(([L, o]) => `<div class="${L === u.gold ? "g" : ""}"><b>${esc(L)}</b><span>${esc(o)}</span>${L === u.gold ? "<em>정답</em>" : ""}</div>`).join("");
+}
+function blk(u, r, t){
+  const x = r[t] || {};
+  return `<div class="blk ${t}" id="b-${t}">
+   <h3><span class="tp">${NAME[t]}</span></h3>
+   <p class="rule">${RULE[t]}</p><ol>${u.s[t].map(s => `<li>${hl(s, u)}</li>`).join("")}</ol>
+   <div class="ch"><label class="ok"><input type="radio" name="l-${t}" value="ACCEPT" ${x.l === "ACCEPT" ? "checked" : ""}>적합</label>
+   <label class="no"><input type="radio" name="l-${t}" value="REJECTED" ${x.l === "REJECTED" ? "checked" : ""}>부적합</label></div></div>`;
+}
+
+function render(){
+  if (!V.length) { $("app").innerHTML = `${navHtml()}<p>해당 문항이 없습니다.</p>`; bindNav(); return; }
+  const u = V[i], r = lab(u) || {};
+  location.hash = "i-" + u.n;
+  const [vc, vt] = verdict(r, u);
+  $("app").innerHTML = `${navHtml()}
+   <div class="grid"><section class="left">
+     <figure><img id="pic" alt="문항 이미지"><figcaption>${esc(u.uid)}</figcaption></figure>
+     <p class="q">${esc(u.q)}</p><div class="opts">${optsHtml(u)}</div>
+   </section><section>
+     ${NEED(u).map(t => blk(u, r, t)).join("")}
+     <textarea id="note" placeholder="비고 (선택)" aria-label="비고">${esc(r.note || "")}</textarea>
+     <div class="res ${vc}" id="res">${esc(vt)}</div>
+     <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="pri" id="allok">적합, 다음 (1)</button><button id="rejn">부적합, 다음 (2)</button><button id="next2">건너뛰기</button></div>
+   </section></div>
+   <div class="jump" id="jump"></div><div id="adm"></div>`;
+  bindNav();
+  src(u).then(x => { if (V[i] === u && x) $("pic").src = x; });
+  if (V[i + 1]) src(V[i + 1]);
+  $("pic").onclick = () => openLb(u);
+  const upd = () => {
+    const rr = {note: $("note").value, t: new Date().toISOString()};
+    NEED(u).forEach(t => rr[t] = {l: document.querySelector(`input[name=l-${t}]:checked`)?.value || ""});
+    me.labels[u.k] = rr; save();
+    const [c2, t2] = verdict(rr, u); $("res").className = "res " + c2; $("res").textContent = t2;
+    jump(); bar();
+  };
+  document.querySelectorAll("#app section input").forEach(el => el.onchange = upd);
+  $("note").oninput = upd;
+  $("allok").onclick = allOk; $("rejn").onclick = () => setAll("REJECTED");
+  $("next2").onclick = () => go(i + 1);
+  jump(); admin();
+}
+
+function allOk(){ setAll("ACCEPT"); }
+function setAll(l){
+  const u = V[i], r = lab(u) || {};
+  const rr = {note: $("note")?.value ?? r.note ?? "", t: new Date().toISOString()};
+  NEED(u).forEach(t => rr[t] = {l});
+  me.labels[u.k] = rr; save(); go(i + 1);
+}
+
+function navHtml(){
+  const sel = (id, cur, o) => `<select id="${id}" aria-label="${id}">${o.map(([v, t]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
+  return `<div class="nav"><button id="prev">←</button><strong>${V.length ? i + 1 : 0} / ${V.length}</strong><button id="next">→</button>
+   <button id="todo">미완료 문항</button>
+   ${sel("fds", F.ds, [["", "데이터셋"], ...Object.entries(DS)])}
+   ${sel("fst", F.st, [["", "진행 상태"], ["todo", "미완료"], ["done", "완료"]])}
+   <input type="number" id="jn" min="1" max="${U.length}" placeholder="번호" aria-label="문항 번호"><button id="jgo">이동</button>
+   <button id="copy">판정 내보내기</button><button id="gbtn">검수 안내</button><button id="home">처음으로</button>
+   <span class="mute" style="margin-inline-start:auto">검수자 ${esc(me.alias)} / 완료 <span id="nd">${done()}</span>/${U.length}</span>
+   <div class="bar"><i id="bari" style="width:${100 * done() / U.length}%"></i></div></div>`;
+}
+function bindNav(){
+  $("prev").onclick = () => go(i - 1); $("next").onclick = () => go(i + 1);
+  $("todo").onclick = () => { const k = V.findIndex((u, j) => j > i && !isDone(lab(u), u)); const k2 = k >= 0 ? k : V.findIndex(u => !isDone(lab(u), u)); if (k2 >= 0) go(k2); };
+  const fch = () => { F = {ds: $("fds").value, tag: "", st: $("fst").value}; applyFilter(true); render(); };
+  ["fds", "fst"].forEach(id => $(id).onchange = fch);
+  $("jgo").onclick = () => { const n = +$("jn").value; F = {ds: "", tag: "", st: ""}; applyFilter(false); const k = V.findIndex(u => u.n === n); if (k >= 0) go(k); };
+  $("copy").onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify({alias: me.alias, labels: me.labels}, null, 1)); setSt("판정 결과를 클립보드에 복사했습니다."); } catch(e){ setSt("클립보드 복사에 실패했습니다.", true); } };
+  $("home").onclick = () => { started = false; intro(); };
+  $("gbtn").onclick = () => { started = false; guide(); };
+}
+function bar(){ if ($("bari")) { $("bari").style.width = `${100 * done() / U.length}%`; $("nd").textContent = done(); } }
+function jump(){
+  const el = $("jump"); if (!el) return;
+  if (V.length > 400) { el.innerHTML = ``; return; }
+  el.innerHTML = V.map((u, k) => `<button data-k="${k}" class="${isDone(lab(u), u) ? "d" : ""} ${k === i ? "c" : ""}" aria-label="${u.n}번 문항">${u.n}</button>`).join("");
+  el.querySelectorAll("button").forEach(b => b.onclick = () => go(+b.dataset.k));
+}
+function go(k){ if (k < 0 || k >= V.length) return; i = k; render(); scrollTo(0, 0); }
+
+const CH = {};
+const chunk = k => CH[k] ||= fetch(`chunks/c${k}.json`).then(r => r.json()).catch(() => { delete CH[k]; return {}; });
+async function src(u){
+  if (u.img) return u.img;
+  const m = await chunk(u.ch), x = m[u.uid];
+  return typeof x === "string" && x.startsWith("data:image/jpeg;base64,") ? x : "";
+}
+async function openLb(u){
+  $("lbi").src = u.full || await src(u); $("lbt").textContent = `${u.uid} · ${u.wh[0]}×${u.wh[1]}${u.full ? "" : " (원본)"}`;
+  $("lb").classList.add("on"); $("lb").classList.remove("nat"); $("lbx").focus();
+}
+const closeLb = () => $("lb").classList.remove("on");
+$("lbx").onclick = closeLb;
+$("lbz").onclick = () => $("lb").classList.toggle("nat");
+$("lbi").onclick = e => { const lb = $("lb"), sc = lb.querySelector(".sc"), im = e.target;
+  const fx = e.offsetX / im.clientWidth, fy = e.offsetY / im.clientHeight;
+  lb.classList.toggle("nat");
+  if (lb.classList.contains("nat")) requestAnimationFrame(() => { sc.scrollLeft = fx * im.scrollWidth - sc.clientWidth / 2; sc.scrollTop = fy * im.scrollHeight - sc.clientHeight / 2; }); };
+
+document.addEventListener("keydown", e => {
+  if ($("lb").classList.contains("on")) { if (e.key === "Escape") closeLb(); return; }
+  if (!started || /TEXTAREA|INPUT|SELECT/.test(e.target.tagName)) return;
+  if (e.key === "ArrowRight") go(i + 1);
+  if (e.key === "ArrowLeft") go(i - 1);
+  if ((e.key === "Enter" && e.target.tagName !== "BUTTON") || e.key === "1") { e.preventDefault(); allOk(); }
+  if (e.key === "2") { e.preventDefault(); setAll("REJECTED"); }
+});
+
+async function admin(){
+  if (!db || !user || !$("adm")) return;
+  try { if (!(await user.canEdit())) return;
+    await loadPk();
+    const rows = Object.values(PD).sort((a, b) => +a.packet - +b.packet).map(d => `<tr><td>${esc(d.packet)}</td><td>${esc(d.alias)}</td><td>${esc(d.n_done)}/${esc(d.n_total)}</td><td>${esc((d.updated || "").slice(0, 16).replace("T", " "))}</td></tr>`).join("");
+    if ($("adm")) $("adm").innerHTML = `<div class="adm"><h2>진행 현황</h2><table><tr><th>묶음</th><th>검수자</th><th>완료</th><th>최종 저장(UTC)</th></tr>${rows || "<tr><td colspan=4>기록 없음</td></tr>"}</table></div>`;
+  } catch(e){}
+}
+
+async function boot(){
+  try { me = Object.assign(me, JSON.parse(localStorage.getItem(LKEY) || "{}")); } catch(e){}
+  try { const a = await (await fetch("items.json")).json(); a.forEach(u => ALL[u.uid] = u);
+    PK = (await (await fetch("packets.json")).json()).packets; }
+  catch(e){ $("app").innerHTML = "<p class=err>문항을 불러오지 못했습니다. 페이지를 새로고침하십시오.</p>"; return; }
+  setPacket("");
+  guide();
+  setSt("서버 연결 중");
+  const to = setTimeout(() => { if (!ready) setSt("서버 연결이 지연되고 있습니다. 브라우저에 임시 저장합니다.", true); }, 10000);
+  try {
+    db = await claude.use("db"); user = await claude.use("user");
+    if (!db || !user) { clearTimeout(to); setSt("로그인이 필요합니다. 현재 브라우저에만 저장됩니다.", true); return; }
+    uid = await user.id();
+    await loadPk();
+    clearTimeout(to);
+    ready = true; setSt("서버 연결됨");
+    if (!started && !gd) intro();
+  } catch(e){ clearTimeout(to); setSt("서버에 저장할 수 없습니다. 브라우저에만 저장됩니다.", true); }
+}
+boot();
+}
+</script></body></html>
