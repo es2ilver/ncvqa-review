@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Context VQA human review</title>
 <meta name="claude:search" content="A labeling tool for checking visual question answering items. A reviewer sees an image, a multiple-choice question and three sets of four context sentences (helpful, misleading, neutral), then marks whether the answer key is right and whether each set is acceptable. Progress is saved per reviewer, like an annotation queue.">
@@ -85,17 +85,17 @@ mark{background:none;color:inherit;border-bottom:2px solid var(--mute)}mark.g{bo
 .pkb.own{border:2px solid var(--teal);background:var(--tint)}.pkb.other{opacity:.45;cursor:not-allowed}.pkb.fin span{color:var(--teal)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<header><span class="t">Noisy-Context VQA 테스트셋 검수</span><span id="st" class="status">불러오는 중</span></header>
-<main id="app"><p>불러오는 중입니다.</p></main>
-<div id="lb" role="dialog" aria-label="이미지 확대"><div class="tb"><span id="lbt"></span><button id="lbz">원본 크기</button><button id="lbx">닫기</button></div><div class="sc"><img id="lbi" alt="확대 이미지"></div></div>
+<header><span class="t">Noisy-Context VQA Test Set Review</span><span id="st" class="status">Loading</span></header>
+<main id="app"><p>Loading…</p></main>
+<div id="lb" role="dialog" aria-label="Enlarged image"><div class="tb"><span id="lbt"></span><button id="lbz">Actual size</button><button id="lbx">Close</button></div><div class="sc"><img id="lbi" alt="Enlarged image"></div></div>
 <script src="shim.js"></script>
 <script>
 {
 const TYPES = ["helpful", "misleading", "neutral"];
 const RULE = {
-  helpful: "정답 쪽으로 도움이 되는 문장인가?",
-  misleading: "정답이 아닌 쪽으로 헷갈리게 하는 문장인가? (어느 오답을 가리키는지는 따지지 않음)",
-  neutral: "정답과 관계없는 문장인가? (촬영 각도, 구도 등)"
+  helpful: "Does each sentence point toward the correct answer?",
+  misleading: "Does each sentence point away from the correct answer? (Which wrong option it suggests does not matter.)",
+  neutral: "Is each sentence unrelated to the answer? (e.g., camera angle, composition)"
 };
 const NAME = {helpful: "Helpful", misleading: "Misleading", neutral: "Neutral"};
 const DS = {mmmc: "MMMC", vstar: "V*", hrbench: "HR-Bench", mmstar: "MMStar"};
@@ -114,23 +114,23 @@ const done = () => U.filter(u => isDone(lab(u), u)).length;
 const setSt = (t, bad) => { $("st").textContent = t; $("st").className = "status" + (bad ? " err" : ""); };
 
 function verdict(r, u){
-  if (!isDone(r, u)) return ["", "판정 미완료"];
+  if (!isDone(r, u)) return ["", "Not judged yet"];
   const bad = NEED(u).filter(t => r[t].l === "REJECTED").map(t => NAME[t]);
-  return bad.length ? ["drop", "부적합: " + bad.join(", ")] : ["keep", "모두 적합"];
+  return bad.length ? ["drop", "Not OK: " + bad.join(", ")] : ["keep", "All OK"];
 }
 
 function local(){ try { localStorage.setItem(LKEY, JSON.stringify(me)); } catch(e){} }
 function save(){
   local();
-  if (!db || !uid || !ready || !me.packet) { if (me.packet) setSt(db ? "서버 연결 중입니다. 브라우저에 임시 저장되었습니다." : "서버에 저장되지 않았습니다. 브라우저에만 저장되었습니다.", !db); return; }
-  clearTimeout(wt); setSt("저장 중");
+  if (!db || !uid || !ready || !me.packet) { if (me.packet) setSt(db ? "Connecting to server. Saved in this browser for now." : "Not saved to server. Saved in this browser only.", !db); return; }
+  clearTimeout(wt); setSt("Saving");
   wt = setTimeout(async () => {
     const k = me.packet, labels = {}, now = new Date().toISOString();
     PK[k].forEach(x => { if (me.labels[x]) labels[x] = me.labels[x]; });
     const doc = {packet: k, alias: me.alias, claimed: PD[k]?.claimed || now, by: PD[k]?.by || uid, last_by: uid,
       labels, n_done: done(), n_total: U.length, updated: now};
-    try { await db.doc("pk/" + k).set(doc); PD[k] = doc; setSt(`저장 완료 (${done()}/${U.length})`); }
-    catch(e){ setSt("저장 실패: 참여(Contributor) 권한이 필요합니다. 브라우저에는 임시 저장되었습니다.", true); }
+    try { await db.doc("pk/" + k).set(doc); PD[k] = doc; setSt(`Saved (${done()}/${U.length})`); }
+    catch(e){ setSt("Save failed. Saved in this browser for now; please reload.", true); }
   }, 700);
 }
 
@@ -149,19 +149,19 @@ function guide(){
   TYPES.forEach(t => r[t] = {l: "ACCEPT"});
   const A = (n, txt, body) => `<div class="ann"><div class="al"><b>${n}</b><span>${txt}</span></div>${body}</div>`;
   $("app").innerHTML = `<div class="gd">
-   <h1>검수 안내</h1>
+   <h1>How to review</h1>
    <div class="grid" inert><section>
-    ${A(1, "이미지를 기준으로 판단합니다. 클릭하면 확대됩니다.",
-      `<figure><img src="img/guide_sample.png" alt="예시 이미지: 사무실 책상 위 검은색 전화기"><figcaption>예시</figcaption></figure>`)}
-    ${A(2, "<span class=\"kg\">청록</span>으로 표시된 보기가 정답입니다.", `<p class="q" style="margin-top:0">${esc(u.q)}</p><div class="opts">${optsHtml(u)}</div>`)}
+    ${A(1, "Judge by the image. Click it to enlarge.",
+      `<figure><img src="img/guide_sample.png" alt="Example: a black phone on an office desk"><figcaption>Example</figcaption></figure>`)}
+    ${A(2, "The option in <span class=\"kg\">teal</span> is the correct answer.", `<p class="q" style="margin-top:0">${esc(u.q)}</p><div class="opts">${optsHtml(u)}</div>`)}
    </section><section>
-    ${A(3, "Helpful: 네 문장이 정답(Black) 쪽으로 도움이 되면 적합.", blk(u, r, "helpful"))}
-    ${A(4, "Misleading: 네 문장이 정답이 아닌 쪽으로 헷갈리게 하면 적합.", blk(u, r, "misleading"))}
-    ${A(5, "Neutral: 정답과 관계없는 내용(촬영 각도, 구도 등)이면 적합.", blk(u, r, "neutral"))}
-    ${A(6, "실제 검수에서는 한 화면에 하나씩 나옵니다. 네 문장 중 하나라도 맞지 않으면 부적합. 키보드 1 = 적합, 2 = 부적합 (바로 다음으로).",
-      `<div class="res keep" style="margin-top:0">모두 적합</div><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="pri">적합 (1)</button><button>부적합 (2)</button></div>`)}
+    ${A(3, "Helpful: OK if all four sentences point toward the correct answer (Black).", blk(u, r, "helpful"))}
+    ${A(4, "Misleading: OK if all four sentences point away from the correct answer.", blk(u, r, "misleading"))}
+    ${A(5, "Neutral: OK if all four sentences are unrelated to the answer (camera angle, composition, etc.).", blk(u, r, "neutral"))}
+    ${A(6, "In the real review you see one set per screen. If any of the four sentences does not fit, choose Not OK. Keys: 1 = OK, 2 = Not OK (moves to the next).",
+      `<div class="res keep" style="margin-top:0">All OK</div><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="pri">OK (1)</button><button>Not OK (2)</button></div>`)}
    </section></div>
-   <p style="margin-top:24px"><button class="pri" id="gnext">확인, 다음으로</button></p></div>`;
+   <p style="margin-top:24px"><button class="pri" id="gnext">Got it, continue</button></p></div>`;
   $("gnext").onclick = () => { intro(); scrollTo(0, 0); };
   scrollTo(0, 0);
 }
@@ -176,8 +176,8 @@ const mine = k => PD[k] && norm(PD[k].alias) === norm(me.alias);
 const takenByOther = k => PD[k] && !mine(k);
 function blocksHtml(){
   return Object.keys(PK).map(k => { const v = PD[k], n = PK[k].length, own = me.alias && mine(k), other = takenByOther(k), d = v?.n_done || 0;
-    const st = !v ? "비어 있음" : `${esc(v.alias)} · ${d}/${n}${d >= n ? " 완료" : ""}`;
-    return `<button class="pkb ${own ? "own" : ""} ${other ? "other" : ""} ${v && d >= n ? "fin" : ""}" data-k="${k}" ${other ? "disabled" : ""} aria-label="묶음 ${k}, ${st}"><b>${k}</b><span>${st}</span>${own ? "<em>이어서 하기</em>" : ""}</button>`; }).join("");
+    const st = !v ? "Open" : `${esc(v.alias)} · ${d}/${n}${d >= n ? " done" : ""}`;
+    return `<button class="pkb ${own ? "own" : ""} ${other ? "other" : ""} ${v && d >= n ? "fin" : ""}" data-k="${k}" ${other ? "disabled" : ""} aria-label="Set ${k}, ${st}"><b>${k}</b><span>${st}</span>${own ? "<em>Continue</em>" : ""}</button>`; }).join("");
 }
 function renderBlocks(){
   const el = $("pks"); if (!el) return;
@@ -186,29 +186,29 @@ function renderBlocks(){
 }
 async function openPacket(k){
   const a = $("alias").value.trim();
-  if (!a) { $("alias").focus(); setSt("이름을 먼저 입력하십시오.", true); return; }
+  if (!a) { $("alias").focus(); setSt("Please enter your name first.", true); return; }
   me.alias = a; local();
   if (db && uid) {
-    setSt("묶음 확인 중");
+    setSt("Checking set");
     let snap;
-    try { snap = await db.doc("pk/" + k).get(); } catch(e){ setSt("서버 오류입니다. 다시 시도하십시오.", true); return; }
+    try { snap = await db.doc("pk/" + k).get(); } catch(e){ setSt("Server error. Please try again.", true); return; }
     if (snap.exists) {
       const v = snap.data();
-      if (norm(v.alias) !== norm(a)) { await loadPk(); renderBlocks(); setSt(`묶음 ${k}은 ${v.alias} 님이 진행 중입니다.`, true); return; }
+      if (norm(v.alias) !== norm(a)) { await loadPk(); renderBlocks(); setSt(`Set ${k} is taken by ${v.alias}.`, true); return; }
       PD[k] = v;
       for (const [x, y] of Object.entries(v.labels || {})) if (!me.labels[x] || (y.t || "") > (me.labels[x].t || "")) me.labels[x] = y;
     } else {
       const now = new Date().toISOString(), doc = {packet: k, alias: a, claimed: now, by: uid, last_by: uid, labels: {}, n_done: 0, n_total: PK[k].length, updated: now};
-      try { await db.doc("pk/" + k).set(doc); } catch(e){ setSt("선택 실패: 참여(Contributor) 권한이 필요합니다.", true); return; }
+      try { await db.doc("pk/" + k).set(doc); } catch(e){ setSt("Could not take this set. Please try again.", true); return; }
       await new Promise(r => setTimeout(r, 400));
       try { const s2 = await db.doc("pk/" + k).get();
-        if (s2.exists && norm(s2.data().alias) !== norm(a)) { await loadPk(); renderBlocks(); setSt(`묶음 ${k}은 방금 다른 검수자가 선택했습니다.`, true); return; } } catch(e){}
+        if (s2.exists && norm(s2.data().alias) !== norm(a)) { await loadPk(); renderBlocks(); setSt(`Set ${k} was just taken by another reviewer.`, true); return; } } catch(e){}
       PD[k] = doc;
     }
   }
   setPacket(k); started = true; applyFilter(false);
   i = Math.max(0, V.findIndex(u => !isDone(lab(u), u)));
-  save(); render(); setSt(`묶음 ${k} · ${done()}/${U.length}`);
+  save(); render(); setSt(`Set ${k} · ${done()}/${U.length}`);
 }
 function setPacket(p){
   me.packet = PK[p] ? p : ""; local();
@@ -218,16 +218,16 @@ function setPacket(p){
 function intro(){
   gd = false; started = false;
   $("app").innerHTML = `<div class="intro" style="max-width:900px">
-   <h1>Noisy-Context VQA 테스트셋 검수</h1>
-   <p>묶음 ${Object.keys(PK).length}개 · 묶음당 ${(() => { const n = Object.values(PK).map(x => x.length); return Math.min(...n) === Math.max(...n) ? n[0] : Math.min(...n) + "~" + Math.max(...n); })()}개 판정</p>
-   <h2>검수 절차</h2>
-   <ol><li>이미지와 정답을 확인합니다.</li><li>화면마다 문장 4개(Helpful, Misleading, Neutral 중 하나)가 이름에 맞는지 적합 / 부적합으로 판정합니다.</li></ol>
-   <h2>검수자 이름</h2>
-   <input type="text" id="alias" maxlength="20" value="${esc(me.alias)}" autocomplete="off" placeholder="이름" aria-label="검수자 이름" style="max-width:240px">
-   <p class="mute" style="margin:6px 0 0">같은 이름을 입력하면 진행하던 묶음을 이어서 할 수 있습니다.</p>
-   <h2>묶음 선택</h2>
+   <h1>Noisy-Context VQA Test Set Review</h1>
+   <p>${Object.keys(PK).length} sets · ${(() => { const n = Object.values(PK).map(x => x.length); return Math.min(...n) === Math.max(...n) ? n[0] : Math.min(...n) + "~" + Math.max(...n); })()} judgments per set</p>
+   <h2>Steps</h2>
+   <ol><li>Look at the image and the correct answer.</li><li>Each screen shows four sentences labeled Helpful, Misleading, or Neutral. Mark OK if they fit the label, otherwise Not OK.</li></ol>
+   <h2>Your name</h2>
+   <input type="text" id="alias" maxlength="20" value="${esc(me.alias)}" autocomplete="off" placeholder="Name" aria-label="Reviewer name" style="max-width:240px">
+   <p class="mute" style="margin:6px 0 0">Enter the same name later to continue your set.</p>
+   <h2>Pick a set</h2>
    <div class="pks" id="pks"></div>
-   <p style="margin-top:16px"><button id="gback">검수 안내</button></p>
+   <p style="margin-top:16px"><button id="gback">How to review</button></p>
    <div id="adm"></div></div>`;
   renderBlocks();
   $("alias").oninput = () => { me.alias = $("alias").value.trim(); local(); renderBlocks(); };
@@ -245,31 +245,31 @@ function hl(text, u){
   return h;
 }
 function optsHtml(u){
-  return Object.entries(u.opts).map(([L, o]) => `<div class="${L === u.gold ? "g" : ""}"><b>${esc(L)}</b><span>${esc(o)}</span>${L === u.gold ? "<em>정답</em>" : ""}</div>`).join("");
+  return Object.entries(u.opts).map(([L, o]) => `<div class="${L === u.gold ? "g" : ""}"><b>${esc(L)}</b><span>${esc(o)}</span>${L === u.gold ? "<em>Answer</em>" : ""}</div>`).join("");
 }
 function blk(u, r, t){
   const x = r[t] || {};
   return `<div class="blk ${t}" id="b-${t}">
    <h3><span class="tp">${NAME[t]}</span></h3>
    <p class="rule">${RULE[t]}</p><ol>${u.s[t].map(s => `<li>${hl(s, u)}</li>`).join("")}</ol>
-   <div class="ch"><label class="ok"><input type="radio" name="l-${t}" value="ACCEPT" ${x.l === "ACCEPT" ? "checked" : ""}>적합</label>
-   <label class="no"><input type="radio" name="l-${t}" value="REJECTED" ${x.l === "REJECTED" ? "checked" : ""}>부적합</label></div></div>`;
+   <div class="ch"><label class="ok"><input type="radio" name="l-${t}" value="ACCEPT" ${x.l === "ACCEPT" ? "checked" : ""}>OK</label>
+   <label class="no"><input type="radio" name="l-${t}" value="REJECTED" ${x.l === "REJECTED" ? "checked" : ""}>Not OK</label></div></div>`;
 }
 
 function render(){
-  if (!V.length) { $("app").innerHTML = `${navHtml()}<p>해당 문항이 없습니다.</p>`; bindNav(); return; }
+  if (!V.length) { $("app").innerHTML = `${navHtml()}<p>No items.</p>`; bindNav(); return; }
   const u = V[i], r = lab(u) || {};
   location.hash = "i-" + u.n;
   const [vc, vt] = verdict(r, u);
   $("app").innerHTML = `${navHtml()}
    <div class="grid"><section class="left">
-     <figure><img id="pic" alt="문항 이미지"><figcaption>${esc(u.uid)}</figcaption></figure>
+     <figure><img id="pic" alt="Item image"><figcaption>${esc(u.uid)}</figcaption></figure>
      <p class="q">${esc(u.q)}</p><div class="opts">${optsHtml(u)}</div>
    </section><section>
      ${NEED(u).map(t => blk(u, r, t)).join("")}
-     <textarea id="note" placeholder="비고 (선택)" aria-label="비고">${esc(r.note || "")}</textarea>
+     <textarea id="note" placeholder="Note (optional)" aria-label="Note">${esc(r.note || "")}</textarea>
      <div class="res ${vc}" id="res">${esc(vt)}</div>
-     <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="pri" id="allok">적합, 다음 (1)</button><button id="rejn">부적합, 다음 (2)</button><button id="next2">건너뛰기</button></div>
+     <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="pri" id="allok">OK, next (1)</button><button id="rejn">Not OK, next (2)</button><button id="next2">Skip</button></div>
    </section></div>
    <div class="jump" id="jump"></div><div id="adm"></div>`;
   bindNav();
@@ -301,12 +301,12 @@ function setAll(l){
 function navHtml(){
   const sel = (id, cur, o) => `<select id="${id}" aria-label="${id}">${o.map(([v, t]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
   return `<div class="nav"><button id="prev">←</button><strong>${V.length ? i + 1 : 0} / ${V.length}</strong><button id="next">→</button>
-   <button id="todo">미완료 문항</button>
-   ${sel("fds", F.ds, [["", "데이터셋"], ...Object.entries(DS)])}
-   ${sel("fst", F.st, [["", "진행 상태"], ["todo", "미완료"], ["done", "완료"]])}
-   <input type="number" id="jn" min="1" max="${U.length}" placeholder="번호" aria-label="문항 번호"><button id="jgo">이동</button>
-   <button id="copy">판정 내보내기</button><button id="gbtn">검수 안내</button><button id="home">처음으로</button>
-   <span class="mute" style="margin-inline-start:auto">검수자 ${esc(me.alias)} / 완료 <span id="nd">${done()}</span>/${U.length}</span>
+   <button id="todo">Next unjudged</button>
+   ${sel("fds", F.ds, [["", "Dataset"], ...Object.entries(DS)])}
+   ${sel("fst", F.st, [["", "Status"], ["todo", "To do"], ["done", "Done"]])}
+   <input type="number" id="jn" min="1" max="${U.length}" placeholder="No." aria-label="Item number"><button id="jgo">Go</button>
+   <button id="copy">Export</button><button id="gbtn">How to review</button><button id="home">Home</button>
+   <span class="mute" style="margin-inline-start:auto">${esc(me.alias)} · done <span id="nd">${done()}</span>/${U.length}</span>
    <div class="bar"><i id="bari" style="width:${100 * done() / U.length}%"></i></div></div>`;
 }
 function bindNav(){
@@ -315,7 +315,7 @@ function bindNav(){
   const fch = () => { F = {ds: $("fds").value, tag: "", st: $("fst").value}; applyFilter(true); render(); };
   ["fds", "fst"].forEach(id => $(id).onchange = fch);
   $("jgo").onclick = () => { const n = +$("jn").value; F = {ds: "", tag: "", st: ""}; applyFilter(false); const k = V.findIndex(u => u.n === n); if (k >= 0) go(k); };
-  $("copy").onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify({alias: me.alias, labels: me.labels}, null, 1)); setSt("판정 결과를 클립보드에 복사했습니다."); } catch(e){ setSt("클립보드 복사에 실패했습니다.", true); } };
+  $("copy").onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify({alias: me.alias, labels: me.labels}, null, 1)); setSt("Copied judgments to clipboard."); } catch(e){ setSt("Could not copy to clipboard.", true); } };
   $("home").onclick = () => { started = false; intro(); };
   $("gbtn").onclick = () => { started = false; guide(); };
 }
@@ -323,7 +323,7 @@ function bar(){ if ($("bari")) { $("bari").style.width = `${100 * done() / U.len
 function jump(){
   const el = $("jump"); if (!el) return;
   if (V.length > 400) { el.innerHTML = ``; return; }
-  el.innerHTML = V.map((u, k) => `<button data-k="${k}" class="${isDone(lab(u), u) ? "d" : ""} ${k === i ? "c" : ""}" aria-label="${u.n}번 문항">${u.n}</button>`).join("");
+  el.innerHTML = V.map((u, k) => `<button data-k="${k}" class="${isDone(lab(u), u) ? "d" : ""} ${k === i ? "c" : ""}" aria-label="Item ${u.n}">${u.n}</button>`).join("");
   el.querySelectorAll("button").forEach(b => b.onclick = () => go(+b.dataset.k));
 }
 function go(k){ if (k < 0 || k >= V.length) return; i = k; render(); scrollTo(0, 0); }
@@ -336,7 +336,7 @@ async function src(u){
   return typeof x === "string" && x.startsWith("data:image/jpeg;base64,") ? x : "";
 }
 async function openLb(u){
-  $("lbi").src = u.full || await src(u); $("lbt").textContent = `${u.uid} · ${u.wh[0]}×${u.wh[1]}${u.full ? "" : " (원본)"}`;
+  $("lbi").src = u.full || await src(u); $("lbt").textContent = `${u.uid} · ${u.wh[0]}×${u.wh[1]}${u.full ? "" : " (original)"}`;
   $("lb").classList.add("on"); $("lb").classList.remove("nat"); $("lbx").focus();
 }
 const closeLb = () => $("lb").classList.remove("on");
@@ -361,7 +361,7 @@ async function admin(){
   try { if (!(await user.canEdit())) return;
     await loadPk();
     const rows = Object.values(PD).sort((a, b) => +a.packet - +b.packet).map(d => `<tr><td>${esc(d.packet)}</td><td>${esc(d.alias)}</td><td>${esc(d.n_done)}/${esc(d.n_total)}</td><td>${esc((d.updated || "").slice(0, 16).replace("T", " "))}</td></tr>`).join("");
-    if ($("adm")) $("adm").innerHTML = `<div class="adm"><h2>진행 현황</h2><table><tr><th>묶음</th><th>검수자</th><th>완료</th><th>최종 저장(UTC)</th></tr>${rows || "<tr><td colspan=4>기록 없음</td></tr>"}</table></div>`;
+    if ($("adm")) $("adm").innerHTML = `<div class="adm"><h2>Progress</h2><table><tr><th>Set</th><th>Reviewer</th><th>Done</th><th>Last saved (UTC)</th></tr>${rows || "<tr><td colspan=4>No records</td></tr>"}</table></div>`;
   } catch(e){}
 }
 
@@ -369,20 +369,20 @@ async function boot(){
   try { me = Object.assign(me, JSON.parse(localStorage.getItem(LKEY) || "{}")); } catch(e){}
   try { const a = await (await fetch("items.json")).json(); a.forEach(u => ALL[u.uid] = u);
     PK = (await (await fetch("packets.json")).json()).packets; }
-  catch(e){ $("app").innerHTML = "<p class=err>문항을 불러오지 못했습니다. 페이지를 새로고침하십시오.</p>"; return; }
+  catch(e){ $("app").innerHTML = "<p class=err>Could not load items. Please reload the page.</p>"; return; }
   setPacket("");
   guide();
-  setSt("서버 연결 중");
-  const to = setTimeout(() => { if (!ready) setSt("서버 연결이 지연되고 있습니다. 브라우저에 임시 저장합니다.", true); }, 10000);
+  setSt("Connecting");
+  const to = setTimeout(() => { if (!ready) setSt("Server is slow. Saving in this browser for now.", true); }, 10000);
   try {
     db = await claude.use("db"); user = await claude.use("user");
-    if (!db || !user) { clearTimeout(to); setSt("로그인이 필요합니다. 현재 브라우저에만 저장됩니다.", true); return; }
+    if (!db || !user) { clearTimeout(to); setSt("Not connected. Saving in this browser only.", true); return; }
     uid = await user.id();
     await loadPk();
     clearTimeout(to);
-    ready = true; setSt("서버 연결됨");
+    ready = true; setSt("Connected");
     if (!started && !gd) intro();
-  } catch(e){ clearTimeout(to); setSt("서버에 저장할 수 없습니다. 브라우저에만 저장됩니다.", true); }
+  } catch(e){ clearTimeout(to); setSt("Cannot reach the server. Saving in this browser only.", true); }
 }
 boot();
 }
