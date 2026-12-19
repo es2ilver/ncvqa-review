@@ -8,7 +8,7 @@
   const B = async () => base || (base = (await (await fetch("api.json", {cache: "no-store"})).json()).api.replace(/\/$/, ""));
   const j = async (r) => { if (!r.ok) throw new Error("HTTP " + r.status); const o = await r.json(); if (o.error) throw new Error(o.error); return o; };
   const GS = u => /script\.google\.com/.test(u);
-  const G = async (path, q) => { const b = await B(); if (GS(b)) q = Object.assign({op: {"/api/doc": "get", "/api/col": "col", "/api/admin": "admin"}[path]}, q);
+  const G = async (path, q) => { const b = await B(); if (GS(b)) { q = Object.assign({op: {"/api/doc": "get", "/api/col": "col", "/api/admin": "admin"}[path]}, q); delete q.c; }  // Apps Script는 파라미터 c 를 400으로 거부
     return j(await fetch(GS(b) ? b + "?" + new URLSearchParams(q) : b + path + "?" + new URLSearchParams(q), {cache: "no-store"})); };
   const snap = (p, v) => ({id: p.split("/").pop(), exists: v !== null && v !== undefined, data: () => v});
   const db = {
