@@ -116,7 +116,7 @@ const setSt = (t, bad) => { $("st").textContent = t; $("st").className = "status
 function verdict(r, u){
   if (!isDone(r, u)) return ["", "Not judged yet"];
   const bad = NEED(u).filter(t => r[t].l === "REJECTED").map(t => NAME[t]);
-  return bad.length ? ["drop", "Not OK: " + bad.join(", ")] : ["keep", "All OK"];
+  return bad.length ? ["drop", "Rejected: " + bad.join(", ")] : ["keep", "All accepted"];
 }
 
 function local(){ try { localStorage.setItem(LKEY, JSON.stringify(me)); } catch(e){} }
@@ -155,11 +155,11 @@ function guide(){
       `<figure><img src="img/guide_sample.png" alt="Example: a black phone on an office desk"><figcaption>Example</figcaption></figure>`)}
     ${A(2, "The option in <span class=\"kg\">teal</span> is the correct answer.", `<p class="q" style="margin-top:0">${esc(u.q)}</p><div class="opts">${optsHtml(u)}</div>`)}
    </section><section>
-    ${A(3, "Helpful: OK if all four sentences point toward the correct answer (Black).", blk(u, r, "helpful"))}
-    ${A(4, "Misleading: OK if all four sentences point away from the correct answer.", blk(u, r, "misleading"))}
-    ${A(5, "Neutral: OK if all four sentences are unrelated to the answer (camera angle, composition, etc.).", blk(u, r, "neutral"))}
-    ${A(6, "In the real review you see one set per screen. If any of the four sentences does not fit, choose Not OK. Keys: 1 = OK, 2 = Not OK (moves to the next).",
-      `<div class="res keep" style="margin-top:0">All OK</div><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="pri">OK (1)</button><button>Not OK (2)</button></div>`)}
+    ${A(3, "Helpful: Accept if all four sentences point toward the correct answer (Black).", blk(u, r, "helpful"))}
+    ${A(4, "Misleading: Accept if all four sentences point away from the correct answer.", blk(u, r, "misleading"))}
+    ${A(5, "Neutral: Accept if all four sentences are unrelated to the answer (camera angle, composition, etc.).", blk(u, r, "neutral"))}
+    ${A(6, "In the real review you see one set per screen. If any of the four sentences does not fit, Reject. Keys: 1 = Accept, 2 = Reject (moves to the next).",
+      `<div class="res keep" style="margin-top:0">All accepted</div><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="pri">Accept (1)</button><button>Reject (2)</button></div>`)}
    </section></div>
    <p style="margin-top:24px"><button class="pri" id="gnext">Got it, continue</button></p></div>`;
   $("gnext").onclick = () => { intro(); scrollTo(0, 0); };
@@ -221,7 +221,7 @@ function intro(){
    <h1>Noisy-Context VQA Test Set Review</h1>
    <p>${Object.keys(PK).length} sets · ${(() => { const n = Object.values(PK).map(x => x.length); return Math.min(...n) === Math.max(...n) ? n[0] : Math.min(...n) + "~" + Math.max(...n); })()} judgments per set</p>
    <h2>Steps</h2>
-   <ol><li>Look at the image and the correct answer.</li><li>Each screen shows four sentences labeled Helpful, Misleading, or Neutral. Mark OK if they fit the label, otherwise Not OK.</li></ol>
+   <ol><li>Look at the image and the correct answer.</li><li>Each screen shows four sentences labeled Helpful, Misleading, or Neutral. Accept if they fit the label, otherwise Reject.</li></ol>
    <h2>Your name</h2>
    <input type="text" id="alias" maxlength="20" value="${esc(me.alias)}" autocomplete="off" placeholder="Name" aria-label="Reviewer name" style="max-width:240px">
    <p class="mute" style="margin:6px 0 0">Enter the same name later to continue your set.</p>
@@ -252,8 +252,8 @@ function blk(u, r, t){
   return `<div class="blk ${t}" id="b-${t}">
    <h3><span class="tp">${NAME[t]}</span></h3>
    <p class="rule">${RULE[t]}</p><ol>${u.s[t].map(s => `<li>${hl(s, u)}</li>`).join("")}</ol>
-   <div class="ch"><label class="ok"><input type="radio" name="l-${t}" value="ACCEPT" ${x.l === "ACCEPT" ? "checked" : ""}>OK</label>
-   <label class="no"><input type="radio" name="l-${t}" value="REJECTED" ${x.l === "REJECTED" ? "checked" : ""}>Not OK</label></div></div>`;
+   <div class="ch"><label class="ok"><input type="radio" name="l-${t}" value="ACCEPT" ${x.l === "ACCEPT" ? "checked" : ""}>Accept</label>
+   <label class="no"><input type="radio" name="l-${t}" value="REJECTED" ${x.l === "REJECTED" ? "checked" : ""}>Reject</label></div></div>`;
 }
 
 function render(){
@@ -269,7 +269,7 @@ function render(){
      ${NEED(u).map(t => blk(u, r, t)).join("")}
      <textarea id="note" placeholder="Note (optional)" aria-label="Note">${esc(r.note || "")}</textarea>
      <div class="res ${vc}" id="res">${esc(vt)}</div>
-     <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="pri" id="allok">OK, next (1)</button><button id="rejn">Not OK, next (2)</button><button id="next2">Skip</button></div>
+     <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="pri" id="allok">Accept, next (1)</button><button id="rejn">Reject, next (2)</button><button id="next2">Skip</button></div>
    </section></div>
    <div class="jump" id="jump"></div><div id="adm"></div>`;
   bindNav();
