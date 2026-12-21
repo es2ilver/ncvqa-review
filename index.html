@@ -95,7 +95,7 @@ const TYPES = ["helpful", "misleading", "neutral"];
 const RULE = {
   helpful: "Does each sentence point toward the correct answer?",
   misleading: "Does each sentence point away from the correct answer? (Which wrong option it suggests does not matter.)",
-  neutral: "Is each sentence unrelated to the answer? (e.g., camera angle, composition)"
+  neutral: "Does each sentence only describe the photo (angle, framing, lighting, focus, quality) without hinting at any option?"
 };
 const NAME = {helpful: "Helpful", misleading: "Misleading", neutral: "Neutral"};
 const DS = {mmmc: "MMMC", vstar: "V*", hrbench: "HR-Bench", mmstar: "MMStar"};
@@ -157,7 +157,7 @@ function guide(){
    </section><section>
     ${A(3, "Helpful: Accept if all four sentences point toward the correct answer (Black).", blk(u, r, "helpful"))}
     ${A(4, "Misleading: Accept if all four sentences point away from the correct answer.", blk(u, r, "misleading"))}
-    ${A(5, "Neutral: Accept if all four sentences are unrelated to the answer (camera angle, composition, etc.).", blk(u, r, "neutral"))}
+    ${A(5, "Neutral: Accept if all four sentences only describe the photo itself (camera angle, framing, lighting, focus, image quality) and give no hint toward any option. Reject if any sentence names or implies an option, e.g., says \"dark\" or \"black\" when the question asks for a color.", blk(u, r, "neutral"))}
     ${A(6, "In the real review you see one set per screen. If any of the four sentences does not fit, Reject. Keys: 1 = Accept, 2 = Reject (moves to the next).",
       `<div class="res keep" style="margin-top:0">All accepted</div><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="pri">Accept (1)</button><button>Reject (2)</button></div>`)}
    </section></div>
