@@ -114,13 +114,13 @@ const lab = u => { if (!u.tys) return me.labels[u.k || u.uid]; let r = null; u.t
 const put = (u, rr) => { if (!u.tys) { me.labels[u.k] = rr; return; } u.tys.forEach(t => me.labels[u.uid + "|" + t] = {note: rr.note, t: rr.t, [t]: rr[t] || {l: ""}}); };
 const grpN = k => new Set(PK[k].map(x => x.split("|")[0])).size;
 const NEED = u => u?.tys ? u.tys : u?.ty ? [u.ty] : u?.need?.length ? u.need : TYPES;
-const isDone = (r, u) => !!(r && NEED(u).every(t => r[t]?.l));
+const isDone = (r, u) => !!(r && (r.item?.l === "REJECTED" || NEED(u).every(t => r[t]?.l)));  // 문항 Reject 면 문장 판정 없이 완료
 const done = () => U.filter(u => isDone(lab(u), u)).length;
 const setSt = (t, bad) => { $("st").textContent = t; $("st").className = "status" + (bad ? " err" : ""); };
 
 function verdict(r, u){
   if (!isDone(r, u)) return ["", "Not judged yet"];
-  const bad = NEED(u).filter(t => r[t].l === "REJECTED").map(t => NAME[t]);
+  const bad = NEED(u).filter(t => r[t]?.l === "REJECTED").map(t => NAME[t]);
   return bad.length ? ["drop", "Rejected: " + bad.join(", ")] : ["keep", "All accepted"];
 }
 
@@ -159,7 +159,7 @@ function guide(){
     ${A("", "Look at the image first. Click to zoom.",
       `<figure><img src="img/guide_sample.png" alt="Example image: a black phone on an office desk"><figcaption>Example</figcaption></figure>`)}
     ${A("", "The <span class=\"kg\">teal</span> option is the correct answer.", `<p class="q" style="margin-top:0">Question: ${esc(u.q)}</p><div class="opts">${optsHtml(u)}</div>`)}
-    ${A(1, "<strong>Check:</strong> Can the question be answered from the image, with the marked option as the only correct answer? Yes → Accept / No → Reject", blk(u, {}, "item"))}
+    ${A(1, "<strong>Check:</strong> Can the question be answered from the image, with the marked option as the only correct answer? Yes → Accept / No → Reject<br>If the question or answer is wrong, Reject it and go to Next without judging the sentences below.", blk(u, {}, "item"))}
    </section><section>
     ${A(2, "<strong>Check each set:</strong><br>Helpful: do all 4 sentences hint at the correct answer (Black)?<br>Misleading: do all 4 sentences hint at a wrong answer?<br>Neutral: do all 4 sentences give no hint (only camera angle, framing, etc.)?<br>Yes → Accept / No → Reject",
       `<div style="display:grid;gap:14px">${blk(u, r, "helpful")}${blk(u, r, "misleading")}${blk(u, r, "neutral")}</div>`)}
