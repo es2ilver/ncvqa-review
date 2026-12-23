@@ -24,8 +24,8 @@ main{max-width:1300px;margin:0 auto;padding:16px 16px 80px}
 .nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
-.left{position:sticky;top:76px;align-self:start}
-@media(max-width:900px){.left{position:static}}
+.left{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 84px);overflow-y:auto}
+@media(max-width:900px){.left{position:static;max-height:none;overflow:visible}}
 figure{margin:0;position:relative}
 figure img{width:100%;max-height:62vh;object-fit:contain;background:var(--card);border-radius:6px;cursor:zoom-in;display:block}
 figcaption{font-size:13px;color:var(--mute);margin-top:4px}
@@ -290,8 +290,9 @@ function render(){
    <div class="grid"><section class="left">
      <figure><img id="pic" alt="Item image"><figcaption>${esc(u.uid)}</figcaption></figure>
      <p class="q">Question: ${esc(u.q)}</p><div class="opts">${optsHtml(u)}</div>
+     ${NEED(u).includes("item") ? `<div style="margin-top:14px">${blk(u, r, "item")}</div>` : ""}
    </section><section>
-     ${NEED(u).map(t => blk(u, r, t)).join("")}
+     ${NEED(u).filter(t => t !== "item").map(t => blk(u, r, t)).join("")}
      <textarea id="note" placeholder="Note (optional)" aria-label="Note">${esc(r.note || "")}</textarea>
      <div class="res ${vc}" id="res">${esc(vt)}</div>
      <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="pri" id="allok">${NEED(u).length > 1 ? "Accept all, next (1)" : "Accept, next (1)"}</button>${NEED(u).length > 1 ? "" : `<button id="rejn">Reject, next (2)</button>`}<button id="next2">Next →</button></div>
