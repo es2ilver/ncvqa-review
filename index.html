@@ -328,7 +328,8 @@ function setAll(l){
   const u = V[i], r = lab(u) || {};
   const rr = {note: $("note")?.value ?? r.note ?? "", t: new Date().toISOString()};
   NEED(u).forEach(t => rr[t] = {l});
-  put(u, rr); save(); go(i + 1);
+  put(u, rr); save();
+  if (U.length && done() === U.length) finish(); else go(i + 1);
 }
 
 function navHtml(){
@@ -341,7 +342,7 @@ function navHtml(){
 }
 function bindNav(){
   $("prev").onclick = () => go(i - 1); $("next").onclick = () => go(i + 1);
-  $("todo").onclick = () => { const k = V.findIndex((u, j) => j > i && !isDone(lab(u), u)); const k2 = k >= 0 ? k : V.findIndex(u => !isDone(lab(u), u)); if (k2 >= 0) go(k2); };
+  $("todo").onclick = () => { const k = V.findIndex((u, j) => j > i && !isDone(lab(u), u)); const k2 = k >= 0 ? k : V.findIndex(u => !isDone(lab(u), u)); if (k2 >= 0) go(k2); else if (done() === U.length) finish(); };
   if ($("jgo")) $("jgo").onclick = () => { const n = +$("jn").value; F = {ds: "", tag: "", st: ""}; applyFilter(false); const k = V.findIndex(u => u.n === n); if (k >= 0) go(k); };
   if ($("copy")) $("copy").onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify({alias: me.alias, labels: me.labels}, null, 1)); setSt("Judgments copied to clipboard."); } catch(e){ setSt("Could not copy to clipboard.", true); } };
   $("home").onclick = () => { started = false; intro(); };
@@ -354,7 +355,15 @@ function jump(){
   el.innerHTML = V.map((u, k) => `<button data-k="${k}" class="${isDone(lab(u), u) ? "d" : ""} ${k === i ? "c" : ""}" aria-label="Item ${u.n}">${u.n}</button>`).join("");
   el.querySelectorAll("button").forEach(b => b.onclick = () => go(+b.dataset.k));
 }
-function go(k){ if (k >= V.length && U.length && done() === U.length) { finish(); return; } if (k < 0 || k >= V.length) return; i = k; render(); scrollTo(0, 0); }
+function go(k){
+  if (k >= V.length && U.length) {  // 마지막 다음: 다 했으면 완료 화면, 아니면 남은 첫 사진으로
+    if (done() === U.length) { finish(); return; }
+    const j = V.findIndex(u => !isDone(lab(u), u));
+    if (j >= 0) { i = j; render(); scrollTo(0, 0); setSt(`${U.length - done()} image(s) left. Showing the first unjudged one.`, true); }
+    return;
+  }
+  if (k < 0 || k >= V.length) return; i = k; render(); scrollTo(0, 0);
+}
 function finish(){  // 묶음을 다 판정하면 완료 화면. 저장이 끝나면 문구가 바뀐다
   started = false;
   const ok = db && uid && ready;
