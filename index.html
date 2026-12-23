@@ -73,7 +73,7 @@ mark{background:none;color:inherit;border-bottom:2px solid var(--mute)}mark.g{bo
 #lb img{display:block;margin:auto;max-width:100%;max-height:100%;cursor:zoom-in}
 #lb.nat img{max-width:none;max-height:none;cursor:zoom-out}
 .ann{border:2px dashed var(--ann);border-radius:8px;padding:0 12px 12px;margin:0 0 18px}
-.ann>.al{display:flex;gap:10px;align-items:flex-start;margin:0 -12px 12px;padding:8px 12px;background:var(--atint);border-radius:6px 6px 0 0;font-size:14px;line-height:1.45}
+.ann>.al{display:flex;gap:10px;align-items:flex-start;margin:0 -12px 12px;padding:8px 12px;background:var(--atint);border-radius:6px 6px 0 0;font-size:16px;line-height:1.45}
 .ann>.al b{flex:none;min-width:24px;height:24px;border-radius:12px;background:var(--ann);color:var(--bg);display:grid;place-items:center;font-size:13px}
 .ann .blk{margin:0}.ann details{margin-top:8px}
 .kg{color:var(--teal);font-weight:600}.ka{color:var(--red);font-weight:600}
@@ -159,8 +159,8 @@ function guide(){
     ${A(1, "Look at the image first. Click to zoom.",
       `<figure><img src="img/guide_sample.png" alt="Example image: a black phone on an office desk"><figcaption>Example</figcaption></figure>`)}
     ${A(2, "The <span class=\"kg\">teal</span> option is the correct answer.", `<p class="q" style="margin-top:0">Question: ${esc(u.q)}</p><div class="opts">${optsHtml(u)}</div>`)}
-   </section><section>
     ${A(3, "<strong>Check:</strong> Can the question be answered from the image, with the marked option as the only correct answer? Yes → Accept / No → Reject", blk(u, {}, "item"))}
+   </section><section>
     ${A(4, "<strong>Check:</strong> Do all 4 sentences hint at the correct answer (Black)? Yes → Accept / No → Reject", blk(u, r, "helpful"))}
     ${A(5, "<strong>Check:</strong> Do all 4 sentences hint at a wrong answer? Yes → Accept / No → Reject", blk(u, r, "misleading"))}
     ${A(6, "<strong>Check:</strong> Do all 4 sentences give no hint (only camera angle, framing, etc.)? Yes → Accept / No → Reject", blk(u, r, "neutral"))}
