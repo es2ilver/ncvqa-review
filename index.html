@@ -188,6 +188,22 @@ function renderBlocks(){
   const el = $("pks"); if (!el) return;
   el.innerHTML = blocksHtml();
   el.querySelectorAll("button").forEach(b => b.onclick = () => openPacket(b.dataset.k));
+  const r = $("rel"), ks = me.alias ? Object.keys(PK).filter(mine) : [];
+  if (!r) return;
+  r.innerHTML = ks.map(k => `Batch ${k} is yours. <button class="relb" data-k="${k}" style="min-height:32px;padding:0 10px;font-size:14px">Release</button>`).join(" ");
+  r.querySelectorAll("button").forEach(b => b.onclick = () => release(b.dataset.k));
+}
+async function release(k){
+  const n = PD[k]?.n_done || 0;
+  if (!confirm(`Release batch ${k}?` + (n ? ` Your ${n} judged image(s) in it will be cleared.` : ""))) return;
+  if (db && uid) {
+    try { await db.doc("pk/" + k).set({released: true, released_by: me.alias, released_at: new Date().toISOString()}); }
+    catch(e){ setSt("Could not release. Please try again.", true); return; }
+  }
+  delete PD[k];
+  (PK[k] || []).forEach(x => { const id = x.split("|")[0]; ["item", ...TYPES].forEach(t => delete me.labels[id + "|" + t]); });
+  if (me.packet === k) me.packet = "";
+  local(); await loadPk(); renderBlocks(); setSt(`Batch ${k} released.`);
 }
 async function openPacket(k){
   const a = $("alias").value.trim();
@@ -197,7 +213,7 @@ async function openPacket(k){
     setSt("Checking batch");
     let snap;
     try { snap = await db.doc("pk/" + k).get(); } catch(e){ setSt("Server error. Please try again.", true); return; }
-    if (snap.exists) {
+    if (snap.exists && snap.data()?.alias && !snap.data().released) {
       const v = snap.data();
       if (norm(v.alias) !== norm(a)) { await loadPk(); renderBlocks(); setSt(`Batch ${k} is being reviewed by ${v.alias}.`, true); return; }
       PD[k] = v;
@@ -234,6 +250,7 @@ function intro(){
    <p class="mute" style="margin:6px 0 0">Enter the same name to continue your batch.</p>
    <h2>Choose a batch</h2>
    <div class="pks" id="pks"></div>
+   <p id="rel" class="mute" style="margin:10px 0 0"></p>
    <p style="margin-top:16px"><button id="gback">Review guide</button></p>
    <div id="adm"></div></div>`;
   renderBlocks();
