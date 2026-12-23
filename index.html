@@ -103,7 +103,7 @@ const RULE = {
 const NAME = {item: "Question", helpful: "Helpful", misleading: "Misleading", neutral: "Neutral"};
 const DS = {mmmc: "MMMC", vstar: "V*", hrbench: "HR-Bench", mmstar: "MMStar"};
 const STOP = new Set("the a an of in on at to and or for with by from is are was be it its this that there their they them as into onto than then not no yes".split(" "));
-const LKEY = "hcv2_human_v2", COL = "hr2";
+const LKEY = "hcv2_human_v3", COL = "hr2";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = id => document.getElementById(id);
 
