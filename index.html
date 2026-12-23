@@ -152,19 +152,18 @@ function guide(){
   gd = true;
   const u = SAMPLE, r = {};
   TYPES.forEach(t => r[t] = {l: "ACCEPT"});
-  const A = (n, txt, body) => `<div class="ann"><div class="al"><b>${n}</b><span>${txt}</span></div>${body}</div>`;
+  const A = (n, txt, body) => `<div class="ann"><div class="al">${n ? `<b>${n}</b>` : ""}<span>${txt}</span></div>${body}</div>`;
   $("app").innerHTML = `<div class="gd">
    <h1>Review guide</h1>
    <div class="grid" inert><section>
-    ${A(1, "Look at the image first. Click to zoom.",
+    ${A("", "Look at the image first. Click to zoom.",
       `<figure><img src="img/guide_sample.png" alt="Example image: a black phone on an office desk"><figcaption>Example</figcaption></figure>`)}
-    ${A(2, "The <span class=\"kg\">teal</span> option is the correct answer.", `<p class="q" style="margin-top:0">Question: ${esc(u.q)}</p><div class="opts">${optsHtml(u)}</div>`)}
-    ${A(3, "<strong>Check:</strong> Can the question be answered from the image, with the marked option as the only correct answer? Yes → Accept / No → Reject", blk(u, {}, "item"))}
+    ${A("", "The <span class=\"kg\">teal</span> option is the correct answer.", `<p class="q" style="margin-top:0">Question: ${esc(u.q)}</p><div class="opts">${optsHtml(u)}</div>`)}
+    ${A(1, "<strong>Check:</strong> Can the question be answered from the image, with the marked option as the only correct answer? Yes → Accept / No → Reject", blk(u, {}, "item"))}
    </section><section>
-    ${A(4, "<strong>Check:</strong> Do all 4 sentences hint at the correct answer (Black)? Yes → Accept / No → Reject", blk(u, r, "helpful"))}
-    ${A(5, "<strong>Check:</strong> Do all 4 sentences hint at a wrong answer? Yes → Accept / No → Reject", blk(u, r, "misleading"))}
-    ${A(6, "<strong>Check:</strong> Do all 4 sentences give no hint (only camera angle, framing, etc.)? Yes → Accept / No → Reject", blk(u, r, "neutral"))}
-    ${A(7, "All checks for one image are on one screen. Judge each set. If even one sentence in a set fails → Reject that set. Key 1 = Accept all",
+    ${A(2, "<strong>Check each set:</strong><br>Helpful: do all 4 sentences hint at the correct answer (Black)?<br>Misleading: do all 4 sentences hint at a wrong answer?<br>Neutral: do all 4 sentences give no hint (only camera angle, framing, etc.)?<br>Yes → Accept / No → Reject",
+      `<div style="display:grid;gap:14px">${blk(u, r, "helpful")}${blk(u, r, "misleading")}${blk(u, r, "neutral")}</div>`)}
+    ${A(3, "All checks for one image are on one screen. Judge each set. If even one sentence in a set fails → Reject that set. Key 1 = Accept all",
       `<div class="res keep" style="margin-top:0">All accepted</div><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="pri">Accept (1)</button><button>Reject (2)</button></div>`)}
    </section></div>
    <p style="margin-top:24px"><button class="pri" id="gnext">Got it, continue</button></p></div>`;
