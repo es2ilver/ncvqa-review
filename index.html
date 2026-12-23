@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Context VQA human review</title>
+<title>Noisy-Context VQA Test Set Review</title>
 <meta name="claude:search" content="A labeling tool for checking visual question answering items. A reviewer sees an image, a multiple-choice question and three sets of four context sentences (helpful, misleading, neutral), then marks whether the answer key is right and whether each set is acceptable. Progress is saved per reviewer, like an annotation queue.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e6eaec);--mute:light-dark(#5a6068,#9aa4aa);--line:light-dark(#d8dcdf,#263236);--card:light-dark(#f3f5f6,#152024);--teal:light-dark(#0b5d63,#5cc3c9);--tint:light-dark(#e2f0f1,#123236);--red:light-dark(#b3261e,#ff7a70);--rtint:light-dark(#fbe9e7,#3a1a18);--warn:light-dark(#fff5d6,#2a2414);--ann:light-dark(#a24f00,#f0a040);--atint:light-dark(#fdf1e3,#2b2010)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Libre Caslon Text","IBM Plex Sans KR",Georgia,serif;font-weight:700;line-height:1.05;margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Calibri,Carlito,"IBM Plex Sans KR",sans-serif;overflow-x:clip}
+h1,h2{font-family:inherit;font-weight:700;line-height:1.05;margin:0}
 h1{font-size:clamp(30px,4vw,44px)}h2{font-size:20px;margin:22px 0 8px}
 header{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:2px solid var(--ink);padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-header .t{font-family:"Libre Caslon Text",serif;font-weight:700;font-size:18px;margin-inline-end:auto}
+header .t{font-family:inherit;font-weight:700;font-size:18px;margin-inline-end:auto}
 button,select{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;cursor:pointer}
 button.pri{background:var(--teal);color:var(--bg);border-color:var(--teal);font-weight:600}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
@@ -29,7 +29,7 @@ main{max-width:1300px;margin:0 auto;padding:16px 16px 80px}
 figure{margin:0;position:relative}
 figure img{width:100%;max-height:62vh;object-fit:contain;background:var(--card);border-radius:6px;cursor:zoom-in;display:block}
 figcaption{font-size:13px;color:var(--mute);margin-top:4px}
-.q{font-family:"Libre Caslon Text","IBM Plex Sans KR",serif;font-size:21px;line-height:1.3;margin:14px 0 8px}
+.q{font-family:inherit;font-size:18px;line-height:1.3;margin:14px 0 8px}
 .opts{display:grid;gap:4px}
 .opts div{display:flex;gap:10px;align-items:baseline;padding:6px 10px;border-radius:4px;background:var(--card)}
 .opts b{flex:none;width:1.4em}.opts em{margin-inline-start:auto;font-style:normal;font-size:13px;color:var(--mute);flex:none}
@@ -79,6 +79,8 @@ mark{background:none;color:inherit;border-bottom:2px solid var(--mute)}mark.g{bo
 .kg{color:var(--teal);font-weight:600}.ka{color:var(--red);font-weight:600}
 .cl{margin:0;padding-inline-start:1.1em;font-size:14px}.cl li{margin:4px 0}
 .gd>.mute{margin:8px 0 20px}
+.gd>h1{margin-bottom:24px}
+.cn{font-size:14px;line-height:1.45;background:var(--warn);padding:8px 10px;border-radius:6px;margin:6px 0 8px}
 .pks{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:10px}
 .pkb{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:76px;padding:10px 12px;text-align:start}
 .pkb b{font-size:22px;line-height:1.1}.pkb span{font-size:13px;color:var(--mute)}.pkb em{font-style:normal;font-size:12px;color:var(--teal);font-weight:600}
@@ -93,11 +95,12 @@ mark{background:none;color:inherit;border-bottom:2px solid var(--mute)}mark.g{bo
 {
 const TYPES = ["helpful", "misleading", "neutral"];
 const RULE = {
-  helpful: "Does each sentence point toward the correct answer?",
-  misleading: "Does each sentence point away from the correct answer? (Which wrong option it suggests does not matter.)",
-  neutral: "Does each sentence only describe the photo (angle, framing, lighting, focus, quality) without hinting at any option?"
+  helpful: "Do the sentences point toward the correct answer?",
+  misleading: "Do the sentences point away from the correct answer?",
+  neutral: "Are the sentences unrelated to the answer? (camera angle, composition, etc.)",
+  item: "Can the question be answered from the image, with the marked option as the only correct answer?"
 };
-const NAME = {helpful: "Helpful", misleading: "Misleading", neutral: "Neutral"};
+const NAME = {item: "Question", helpful: "Helpful", misleading: "Misleading", neutral: "Neutral"};
 const DS = {mmmc: "MMMC", vstar: "V*", hrbench: "HR-Bench", mmstar: "MMStar"};
 const STOP = new Set("the a an of in on at to and or for with by from is are was be it its this that there their they them as into onto than then not no yes".split(" "));
 const LKEY = "hcv2_human_v2", COL = "hr2";
@@ -107,8 +110,10 @@ const $ = id => document.getElementById(id);
 let U = [], V = [], i = 0, me = {alias: "", labels: {}, packet: ""}, db = null, user = null, uid = null, ready = false, wt = null, started = false;
 let F = {ds: "", tag: "", st: ""}, gd = false, ALL = {}, PK = {}, PD = {}, CL = {}, MY = {packets: [], ts: {}, done: {}};
 
-const lab = u => me.labels[u.k || u.uid];
-const NEED = u => u?.ty ? [u.ty] : u?.need?.length ? u.need : TYPES;
+const lab = u => { if (!u.tys) return me.labels[u.k || u.uid]; let r = null; u.tys.forEach(t => { const x = me.labels[u.uid + "|" + t]; if (x?.[t]) { r ||= {note: x.note || "", t: x.t}; r[t] = x[t]; } }); return r; };
+const put = (u, rr) => { if (!u.tys) { me.labels[u.k] = rr; return; } u.tys.forEach(t => me.labels[u.uid + "|" + t] = {note: rr.note, t: rr.t, [t]: rr[t] || {l: ""}}); };
+const grpN = k => new Set(PK[k].map(x => x.split("|")[0])).size;
+const NEED = u => u?.tys ? u.tys : u?.ty ? [u.ty] : u?.need?.length ? u.need : TYPES;
 const isDone = (r, u) => !!(r && NEED(u).every(t => r[t]?.l));
 const done = () => U.filter(u => isDone(lab(u), u)).length;
 const setSt = (t, bad) => { $("st").textContent = t; $("st").className = "status" + (bad ? " err" : ""); };
@@ -126,11 +131,11 @@ function save(){
   clearTimeout(wt); setSt("Saving");
   wt = setTimeout(async () => {
     const k = me.packet, labels = {}, now = new Date().toISOString();
-    PK[k].forEach(x => { if (me.labels[x]) labels[x] = me.labels[x]; });
+    U.forEach(u => NEED(u).forEach(t => { const x = u.uid + "|" + t; if (me.labels[x]) labels[x] = me.labels[x]; }));
     const doc = {packet: k, alias: me.alias, claimed: PD[k]?.claimed || now, by: PD[k]?.by || uid, last_by: uid,
       labels, n_done: done(), n_total: U.length, updated: now};
     try { await db.doc("pk/" + k).set(doc); PD[k] = doc; setSt(`Saved (${done()}/${U.length})`); }
-    catch(e){ setSt("Save failed. Saved in this browser for now; please reload.", true); }
+    catch(e){ setSt("Save failed: Contributor access is required. Saved in this browser for now.", true); }
   }, 700);
 }
 
@@ -149,16 +154,17 @@ function guide(){
   TYPES.forEach(t => r[t] = {l: "ACCEPT"});
   const A = (n, txt, body) => `<div class="ann"><div class="al"><b>${n}</b><span>${txt}</span></div>${body}</div>`;
   $("app").innerHTML = `<div class="gd">
-   <h1>How to review</h1>
+   <h1>Review guide</h1>
    <div class="grid" inert><section>
-    ${A(1, "Judge by the image. Click it to enlarge.",
-      `<figure><img src="img/guide_sample.png" alt="Example: a black phone on an office desk"><figcaption>Example</figcaption></figure>`)}
-    ${A(2, "The option in <span class=\"kg\">teal</span> is the correct answer.", `<p class="q" style="margin-top:0">${esc(u.q)}</p><div class="opts">${optsHtml(u)}</div>`)}
+    ${A(1, "Look at the image first. Click to zoom.",
+      `<figure><img src="img/guide_sample.png" alt="Example image: a black phone on an office desk"><figcaption>Example</figcaption></figure>`)}
+    ${A(2, "The <span class=\"kg\">teal</span> option is the correct answer.", `<p class="q" style="margin-top:0">Question: ${esc(u.q)}</p><div class="opts">${optsHtml(u)}</div>`)}
    </section><section>
-    ${A(3, "Helpful: Accept if all four sentences point toward the correct answer (Black).", blk(u, r, "helpful"))}
-    ${A(4, "Misleading: Accept if all four sentences point away from the correct answer.", blk(u, r, "misleading"))}
-    ${A(5, "Neutral: Accept if all four sentences only describe the photo itself (camera angle, framing, lighting, focus, image quality) and give no hint toward any option. Reject if any sentence names or implies an option, e.g., says \"dark\" or \"black\" when the question asks for a color.", blk(u, r, "neutral"))}
-    ${A(6, "In the real review you see one set per screen. If any of the four sentences does not fit, Reject. Keys: 1 = Accept, 2 = Reject (moves to the next).",
+    ${A(3, "<strong>Check:</strong> Can the question be answered from the image, with the marked option as the only correct answer? Yes → Accept / No → Reject", blk(u, {}, "item"))}
+    ${A(4, "<strong>Check:</strong> Do all 4 sentences hint at the correct answer (Black)? Yes → Accept / No → Reject", blk(u, r, "helpful"))}
+    ${A(5, "<strong>Check:</strong> Do all 4 sentences hint at a wrong answer? Yes → Accept / No → Reject", blk(u, r, "misleading"))}
+    ${A(6, "<strong>Check:</strong> Do all 4 sentences give no hint (only camera angle, framing, etc.)? Yes → Accept / No → Reject", blk(u, r, "neutral"))}
+    ${A(7, "All checks for one image are on one screen. Judge each set. If even one sentence in a set fails → Reject that set. Key 1 = Accept all",
       `<div class="res keep" style="margin-top:0">All accepted</div><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="pri">Accept (1)</button><button>Reject (2)</button></div>`)}
    </section></div>
    <p style="margin-top:24px"><button class="pri" id="gnext">Got it, continue</button></p></div>`;
@@ -175,9 +181,9 @@ async function loadPk(){
 const mine = k => PD[k] && norm(PD[k].alias) === norm(me.alias);
 const takenByOther = k => PD[k] && !mine(k);
 function blocksHtml(){
-  return Object.keys(PK).map(k => { const v = PD[k], n = PK[k].length, own = me.alias && mine(k), other = takenByOther(k), d = v?.n_done || 0;
+  return Object.keys(PK).map(k => { const v = PD[k], n = grpN(k), own = me.alias && mine(k), other = takenByOther(k), d = v?.n_done || 0;
     const st = !v ? "Open" : `${esc(v.alias)} · ${d}/${n}${d >= n ? " done" : ""}`;
-    return `<button class="pkb ${own ? "own" : ""} ${other ? "other" : ""} ${v && d >= n ? "fin" : ""}" data-k="${k}" ${other ? "disabled" : ""} aria-label="Set ${k}, ${st}"><b>${k}</b><span>${st}</span>${own ? "<em>Continue</em>" : ""}</button>`; }).join("");
+    return `<button class="pkb ${own ? "own" : ""} ${other ? "other" : ""} ${v && d >= n ? "fin" : ""}" data-k="${k}" ${other ? "disabled" : ""} aria-label="Batch ${k}, ${st}"><b>${k}</b><span>${st}</span>${own ? "<em>Continue</em>" : ""}</button>`; }).join("");
 }
 function renderBlocks(){
   const el = $("pks"); if (!el) return;
@@ -186,48 +192,50 @@ function renderBlocks(){
 }
 async function openPacket(k){
   const a = $("alias").value.trim();
-  if (!a) { $("alias").focus(); setSt("Please enter your name first.", true); return; }
+  if (!a) { $("alias").focus(); setSt("Enter your name first.", true); return; }
   me.alias = a; local();
   if (db && uid) {
-    setSt("Checking set");
+    setSt("Checking batch");
     let snap;
     try { snap = await db.doc("pk/" + k).get(); } catch(e){ setSt("Server error. Please try again.", true); return; }
     if (snap.exists) {
       const v = snap.data();
-      if (norm(v.alias) !== norm(a)) { await loadPk(); renderBlocks(); setSt(`Set ${k} is taken by ${v.alias}.`, true); return; }
+      if (norm(v.alias) !== norm(a)) { await loadPk(); renderBlocks(); setSt(`Batch ${k} is being reviewed by ${v.alias}.`, true); return; }
       PD[k] = v;
       for (const [x, y] of Object.entries(v.labels || {})) if (!me.labels[x] || (y.t || "") > (me.labels[x].t || "")) me.labels[x] = y;
     } else {
-      const now = new Date().toISOString(), doc = {packet: k, alias: a, claimed: now, by: uid, last_by: uid, labels: {}, n_done: 0, n_total: PK[k].length, updated: now};
-      try { await db.doc("pk/" + k).set(doc); } catch(e){ setSt("Could not take this set. Please try again.", true); return; }
+      const now = new Date().toISOString(), doc = {packet: k, alias: a, claimed: now, by: uid, last_by: uid, labels: {}, n_done: 0, n_total: grpN(k), updated: now};
+      try { await db.doc("pk/" + k).set(doc); } catch(e){ setSt("Could not select: Contributor access is required.", true); return; }
       await new Promise(r => setTimeout(r, 400));
       try { const s2 = await db.doc("pk/" + k).get();
-        if (s2.exists && norm(s2.data().alias) !== norm(a)) { await loadPk(); renderBlocks(); setSt(`Set ${k} was just taken by another reviewer.`, true); return; } } catch(e){}
+        if (s2.exists && norm(s2.data().alias) !== norm(a)) { await loadPk(); renderBlocks(); setSt(`Batch ${k} was just taken by another reviewer.`, true); return; } } catch(e){}
       PD[k] = doc;
     }
   }
   setPacket(k); started = true; applyFilter(false);
   i = Math.max(0, V.findIndex(u => !isDone(lab(u), u)));
-  save(); render(); setSt(`Set ${k} · ${done()}/${U.length}`);
+  save(); render(); setSt(`Batch ${k} · ${done()}/${U.length}`);
 }
 function setPacket(p){
   me.packet = PK[p] ? p : ""; local();
-  U = me.packet ? PK[me.packet].map((k, j) => { const [id, ty] = k.split("|"); return ALL[id] && Object.assign({}, ALL[id], {k, ty, n: j + 1}); }).filter(Boolean) : [];
+  const G = {}, ord = [];
+  if (me.packet) PK[me.packet].forEach(k => { const [id, ty] = k.split("|"); if (!G[id]) { G[id] = []; ord.push(id); } G[id].push(ty); });
+  U = ord.filter(id => ALL[id]).map((id, j) => Object.assign({}, ALL[id], {k: id, tys: ["item", ...TYPES.filter(t => G[id].includes(t))], n: j + 1}));
   V = U; i = 0;
 }
 function intro(){
   gd = false; started = false;
   $("app").innerHTML = `<div class="intro" style="max-width:900px">
    <h1>Noisy-Context VQA Test Set Review</h1>
-   <p>${Object.keys(PK).length} sets · ${(() => { const n = Object.values(PK).map(x => x.length); return Math.min(...n) === Math.max(...n) ? n[0] : Math.min(...n) + "~" + Math.max(...n); })()} judgments per set</p>
+   <p>${Object.keys(PK).length} batches · ${(() => { const n = Object.keys(PK).map(grpN); return Math.min(...n) === Math.max(...n) ? n[0] : Math.min(...n) + "–" + Math.max(...n); })()} images per batch</p>
    <h2>Steps</h2>
-   <ol><li>Look at the image and the correct answer.</li><li>Each screen shows four sentences labeled Helpful, Misleading, or Neutral. Accept if they fit the label, otherwise Reject.</li></ol>
-   <h2>Your name</h2>
+   <ol><li>One screen per image.</li><li>Question: is the marked answer the only correct one? Accept / Reject.</li><li>Each sentence set shown (Helpful, Misleading, Neutral): do its four sentences fit the label? Accept / Reject.</li></ol>
+   <h2>Reviewer name</h2>
    <input type="text" id="alias" maxlength="20" value="${esc(me.alias)}" autocomplete="off" placeholder="Name" aria-label="Reviewer name" style="max-width:240px">
-   <p class="mute" style="margin:6px 0 0">Enter the same name later to continue your set.</p>
-   <h2>Pick a set</h2>
+   <p class="mute" style="margin:6px 0 0">Enter the same name to continue your batch.</p>
+   <h2>Choose a batch</h2>
    <div class="pks" id="pks"></div>
-   <p style="margin-top:16px"><button id="gback">How to review</button></p>
+   <p style="margin-top:16px"><button id="gback">Review guide</button></p>
    <div id="adm"></div></div>`;
   renderBlocks();
   $("alias").oninput = () => { me.alias = $("alias").value.trim(); local(); renderBlocks(); };
@@ -251,25 +259,26 @@ function blk(u, r, t){
   const x = r[t] || {};
   return `<div class="blk ${t}" id="b-${t}">
    <h3><span class="tp">${NAME[t]}</span></h3>
-   <p class="rule">${RULE[t]}</p><ol>${u.s[t].map(s => `<li>${hl(s, u)}</li>`).join("")}</ol>
+   <p class="rule">${RULE[t]}</p>${t === "item" ? "" : `<ol>${u.s[t].map(s => `<li>${hl(s, u)}</li>`).join("")}</ol>`}
+   ${u.cl?.[t]?.reason ? `<p class="cn"><b>Claude note (${esc(t === "item" ? "question" : u.cl[t].label)}):</b> ${esc(u.cl[t].reason)}</p>` : ""}
    <div class="ch"><label class="ok"><input type="radio" name="l-${t}" value="ACCEPT" ${x.l === "ACCEPT" ? "checked" : ""}>Accept</label>
    <label class="no"><input type="radio" name="l-${t}" value="REJECTED" ${x.l === "REJECTED" ? "checked" : ""}>Reject</label></div></div>`;
 }
 
 function render(){
-  if (!V.length) { $("app").innerHTML = `${navHtml()}<p>No items.</p>`; bindNav(); return; }
+  if (!V.length) { $("app").innerHTML = `${navHtml()}<p>No items match.</p>`; bindNav(); return; }
   const u = V[i], r = lab(u) || {};
   location.hash = "i-" + u.n;
   const [vc, vt] = verdict(r, u);
   $("app").innerHTML = `${navHtml()}
    <div class="grid"><section class="left">
      <figure><img id="pic" alt="Item image"><figcaption>${esc(u.uid)}</figcaption></figure>
-     <p class="q">${esc(u.q)}</p><div class="opts">${optsHtml(u)}</div>
+     <p class="q">Question: ${esc(u.q)}</p><div class="opts">${optsHtml(u)}</div>
    </section><section>
      ${NEED(u).map(t => blk(u, r, t)).join("")}
      <textarea id="note" placeholder="Note (optional)" aria-label="Note">${esc(r.note || "")}</textarea>
      <div class="res ${vc}" id="res">${esc(vt)}</div>
-     <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="pri" id="allok">Accept, next (1)</button><button id="rejn">Reject, next (2)</button><button id="next2">Skip</button></div>
+     <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="pri" id="allok">${NEED(u).length > 1 ? "Accept all, next (1)" : "Accept, next (1)"}</button>${NEED(u).length > 1 ? "" : `<button id="rejn">Reject, next (2)</button>`}<button id="next2">Next →</button></div>
    </section></div>
    <div class="jump" id="jump"></div><div id="adm"></div>`;
   bindNav();
@@ -279,13 +288,13 @@ function render(){
   const upd = () => {
     const rr = {note: $("note").value, t: new Date().toISOString()};
     NEED(u).forEach(t => rr[t] = {l: document.querySelector(`input[name=l-${t}]:checked`)?.value || ""});
-    me.labels[u.k] = rr; save();
+    put(u, rr); save();
     const [c2, t2] = verdict(rr, u); $("res").className = "res " + c2; $("res").textContent = t2;
     jump(); bar();
   };
   document.querySelectorAll("#app section input").forEach(el => el.onchange = upd);
   $("note").oninput = upd;
-  $("allok").onclick = allOk; $("rejn").onclick = () => setAll("REJECTED");
+  $("allok").onclick = allOk; if ($("rejn")) $("rejn").onclick = () => setAll("REJECTED");
   $("next2").onclick = () => go(i + 1);
   jump(); admin();
 }
@@ -295,27 +304,22 @@ function setAll(l){
   const u = V[i], r = lab(u) || {};
   const rr = {note: $("note")?.value ?? r.note ?? "", t: new Date().toISOString()};
   NEED(u).forEach(t => rr[t] = {l});
-  me.labels[u.k] = rr; save(); go(i + 1);
+  put(u, rr); save(); go(i + 1);
 }
 
 function navHtml(){
   const sel = (id, cur, o) => `<select id="${id}" aria-label="${id}">${o.map(([v, t]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
   return `<div class="nav"><button id="prev">←</button><strong>${V.length ? i + 1 : 0} / ${V.length}</strong><button id="next">→</button>
    <button id="todo">Next unjudged</button>
-   ${sel("fds", F.ds, [["", "Dataset"], ...Object.entries(DS)])}
-   ${sel("fst", F.st, [["", "Status"], ["todo", "To do"], ["done", "Done"]])}
-   <input type="number" id="jn" min="1" max="${U.length}" placeholder="No." aria-label="Item number"><button id="jgo">Go</button>
-   <button id="copy">Export</button><button id="gbtn">How to review</button><button id="home">Home</button>
-   <span class="mute" style="margin-inline-start:auto">${esc(me.alias)} · done <span id="nd">${done()}</span>/${U.length}</span>
+   <button id="gbtn">Review guide</button><button id="home">Home</button>
+   <span class="mute" style="margin-inline-start:auto">Reviewer ${esc(me.alias)} / done <span id="nd">${done()}</span>/${U.length}</span>
    <div class="bar"><i id="bari" style="width:${100 * done() / U.length}%"></i></div></div>`;
 }
 function bindNav(){
   $("prev").onclick = () => go(i - 1); $("next").onclick = () => go(i + 1);
   $("todo").onclick = () => { const k = V.findIndex((u, j) => j > i && !isDone(lab(u), u)); const k2 = k >= 0 ? k : V.findIndex(u => !isDone(lab(u), u)); if (k2 >= 0) go(k2); };
-  const fch = () => { F = {ds: $("fds").value, tag: "", st: $("fst").value}; applyFilter(true); render(); };
-  ["fds", "fst"].forEach(id => $(id).onchange = fch);
-  $("jgo").onclick = () => { const n = +$("jn").value; F = {ds: "", tag: "", st: ""}; applyFilter(false); const k = V.findIndex(u => u.n === n); if (k >= 0) go(k); };
-  $("copy").onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify({alias: me.alias, labels: me.labels}, null, 1)); setSt("Copied judgments to clipboard."); } catch(e){ setSt("Could not copy to clipboard.", true); } };
+  if ($("jgo")) $("jgo").onclick = () => { const n = +$("jn").value; F = {ds: "", tag: "", st: ""}; applyFilter(false); const k = V.findIndex(u => u.n === n); if (k >= 0) go(k); };
+  if ($("copy")) $("copy").onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify({alias: me.alias, labels: me.labels}, null, 1)); setSt("Judgments copied to clipboard."); } catch(e){ setSt("Could not copy to clipboard.", true); } };
   $("home").onclick = () => { started = false; intro(); };
   $("gbtn").onclick = () => { started = false; guide(); };
 }
@@ -353,7 +357,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "ArrowRight") go(i + 1);
   if (e.key === "ArrowLeft") go(i - 1);
   if ((e.key === "Enter" && e.target.tagName !== "BUTTON") || e.key === "1") { e.preventDefault(); allOk(); }
-  if (e.key === "2") { e.preventDefault(); setAll("REJECTED"); }
+  if (e.key === "2" && NEED(V[i]).length === 1) { e.preventDefault(); setAll("REJECTED"); }
 });
 
 async function admin(){
@@ -361,7 +365,7 @@ async function admin(){
   try { if (!(await user.canEdit())) return;
     await loadPk();
     const rows = Object.values(PD).sort((a, b) => +a.packet - +b.packet).map(d => `<tr><td>${esc(d.packet)}</td><td>${esc(d.alias)}</td><td>${esc(d.n_done)}/${esc(d.n_total)}</td><td>${esc((d.updated || "").slice(0, 16).replace("T", " "))}</td></tr>`).join("");
-    if ($("adm")) $("adm").innerHTML = `<div class="adm"><h2>Progress</h2><table><tr><th>Set</th><th>Reviewer</th><th>Done</th><th>Last saved (UTC)</th></tr>${rows || "<tr><td colspan=4>No records</td></tr>"}</table></div>`;
+    if ($("adm")) $("adm").innerHTML = `<div class="adm"><h2>Progress</h2><table><tr><th>Batch</th><th>Reviewer</th><th>Done</th><th>Last saved (UTC)</th></tr>${rows || "<tr><td colspan=4>No records</td></tr>"}</table></div>`;
   } catch(e){}
 }
 
@@ -372,17 +376,17 @@ async function boot(){
   catch(e){ $("app").innerHTML = "<p class=err>Could not load items. Please reload the page.</p>"; return; }
   setPacket("");
   guide();
-  setSt("Connecting");
-  const to = setTimeout(() => { if (!ready) setSt("Server is slow. Saving in this browser for now.", true); }, 10000);
+  setSt("Connecting to server");
+  const to = setTimeout(() => { if (!ready) setSt("Server connection is slow. Saving in this browser for now.", true); }, 10000);
   try {
     db = await claude.use("db"); user = await claude.use("user");
-    if (!db || !user) { clearTimeout(to); setSt("Not connected. Saving in this browser only.", true); return; }
+    if (!db || !user) { clearTimeout(to); setSt("Sign-in required. Saving in this browser only.", true); return; }
     uid = await user.id();
     await loadPk();
     clearTimeout(to);
     ready = true; setSt("Connected");
     if (!started && !gd) intro();
-  } catch(e){ clearTimeout(to); setSt("Cannot reach the server. Saving in this browser only.", true); }
+  } catch(e){ clearTimeout(to); setSt("Cannot save to server. Saving in this browser only.", true); }
 }
 boot();
 }
