@@ -276,7 +276,7 @@ function blk(u, r, t){
   return `<div class="blk ${t}" id="b-${t}">
    <h3><span class="tp">${NAME[t]}</span></h3>
    <p class="rule">${RULE[t]}</p>${t === "item" ? "" : `<ol>${u.s[t].map(s => `<li>${hl(s, u)}</li>`).join("")}</ol>`}
-   ${u.cl?.[t]?.reason ? `<p class="cn"><b>Claude note (${esc(t === "item" ? "question" : u.cl[t].label)}):</b> ${esc(u.cl[t].reason)}</p>` : ""}
+   ${u.cl?.[t]?.reason ? `<p class="cn"><b>${t === "item" || u.cl[t].label === "HOLD" ? "Why this was put on hold:" : "Note:"}</b> ${esc(u.cl[t].reason)}</p>` : ""}
    <div class="ch"><label class="ok"><input type="radio" name="l-${t}" value="ACCEPT" ${x.l === "ACCEPT" ? "checked" : ""}>Accept</label>
    <label class="no"><input type="radio" name="l-${t}" value="REJECTED" ${x.l === "REJECTED" ? "checked" : ""}>Reject</label></div></div>`;
 }
