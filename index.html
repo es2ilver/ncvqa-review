@@ -114,7 +114,7 @@ const lab = u => { if (!u.tys) return me.labels[u.k || u.uid]; let r = null; u.t
 const put = (u, rr) => { if (!u.tys) { me.labels[u.k] = rr; return; } u.tys.forEach(t => me.labels[u.uid + "|" + t] = {note: rr.note, t: rr.t, [t]: rr[t] || {l: ""}}); };
 const grpN = k => new Set(PK[k].map(x => x.split("|")[0])).size;
 const NEED = u => u?.tys ? u.tys : u?.ty ? [u.ty] : u?.need?.length ? u.need : TYPES;
-const isDone = (r, u) => !!(r && (r.item?.l === "REJECTED" || NEED(u).every(t => r[t]?.l)));  // 문항 Reject 면 문장 판정 없이 완료
+const isDone = (r, u) => !!(r && (NEED(u).some(t => r[t]?.l === "REJECTED") || NEED(u).every(t => r[t]?.l)));  // Reject 가 하나라도 있으면 그 사진은 제외라 나머지 판정 없이 완료
 const done = () => U.filter(u => isDone(lab(u), u)).length;
 const setSt = (t, bad) => { $("st").textContent = t; $("st").className = "status" + (bad ? " err" : ""); };
 
@@ -170,7 +170,7 @@ function guide(){
    </section><section>
     ${A(2, "<strong>Check each set:</strong><br>Helpful: do all 4 sentences hint at the correct answer (Black)?<br>Misleading: do all 4 sentences hint at a wrong answer?<br>Neutral: do all 4 sentences give no hint (only camera angle, framing, etc.)?<br>Yes → Accept / No → Reject",
       `<div style="display:grid;gap:14px">${blk(u, r, "helpful")}${blk(u, r, "misleading")}${blk(u, r, "neutral")}</div>`)}
-    ${A(3, "All checks for one image are on one screen. Judge each set. If even one sentence in a set fails → Reject that set. Key 1 = Accept all",
+    ${A(3, "All checks for one image are on one screen. Judge each set. If even one sentence in a set fails → Reject that set. One Reject rejects the whole image, so you can go to Next. Key 1 = Accept all",
       `<div class="res keep" style="margin-top:0">All accepted</div><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="pri">Accept (1)</button><button>Reject (2)</button></div>`)}
    </section></div>
    <p style="margin-top:24px"><button class="pri" id="gnext">Got it, continue</button></p></div>`;
@@ -195,12 +195,13 @@ function renderBlocks(){
   const el = $("pks"); if (!el) return;
   el.innerHTML = blocksHtml();
   el.querySelectorAll("button").forEach(b => b.onclick = () => openPacket(b.dataset.k));
-  const r = $("rel"), ks = me.alias ? Object.keys(PK).filter(mine) : [];
+  const r = $("rel"), ks = me.alias ? Object.keys(PK).filter(k => mine(k) && !(PD[k]?.n_done > 0)) : [];  // 판정을 시작한 묶음은 해제 불가(관리자가 시트에서 처리)
   if (!r) return;
   r.innerHTML = ks.map(k => `Batch ${k} is yours. <button class="relb" data-k="${k}" style="min-height:32px;padding:0 10px;font-size:14px">Release</button>`).join(" ");
   r.querySelectorAll("button").forEach(b => b.onclick = () => release(b.dataset.k));
 }
 async function release(k){
+  if (PD[k]?.n_done > 0) { setSt("This batch has judgments and cannot be released.", true); return; }
   const n = PD[k]?.n_done || 0;
   if (!confirm(`Release batch ${k}?` + (n ? ` Your ${n} judged image(s) in it will be cleared.` : ""))) return;
   if (db && uid) {
