@@ -195,13 +195,12 @@ function renderBlocks(){
   const el = $("pks"); if (!el) return;
   el.innerHTML = blocksHtml();
   el.querySelectorAll("button").forEach(b => b.onclick = () => openPacket(b.dataset.k));
-  const r = $("rel"), ks = me.alias ? Object.keys(PK).filter(k => mine(k) && !(PD[k]?.n_done > 0)) : [];  // 판정을 시작한 묶음은 해제 불가(관리자가 시트에서 처리)
+  const r = $("rel"), ks = me.alias ? Object.keys(PK).filter(mine) : [];
   if (!r) return;
   r.innerHTML = ks.map(k => `Batch ${k} is yours. <button class="relb" data-k="${k}" style="min-height:32px;padding:0 10px;font-size:14px">Release</button>`).join(" ");
   r.querySelectorAll("button").forEach(b => b.onclick = () => release(b.dataset.k));
 }
 async function release(k){
-  if (PD[k]?.n_done > 0) { setSt("This batch has judgments and cannot be released.", true); return; }
   const n = PD[k]?.n_done || 0;
   if (!confirm(`Release batch ${k}?` + (n ? ` Your ${n} judged image(s) in it will be cleared.` : ""))) return;
   if (db && uid) {
